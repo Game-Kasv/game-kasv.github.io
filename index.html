@@ -1,16 +1,17 @@
 <!DOCTYPE html>
 <html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Hádaj kto: hrdinovia</title>
+<title>Hádaj kto: hrdinovia a anime</title>
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--y:#ffd32a;--ink:#15131a;--r:#d92231;--rd:#a31421;--b:#1463c9;--w:#fffdf5;--ok:#137a3c}
 *{box-sizing:border-box;min-width:0}html,body{height:100%}
 body{margin:0;color:var(--ink);font:500 16px/1.45 Barlow,system-ui,sans-serif;background:var(--y) radial-gradient(#f5b400 22%,transparent 24%) 0 0/16px 16px}
 h1,h2{font:400 34px/1.05 Bangers,Impact,sans-serif;letter-spacing:.02em;margin:0}
-button,input,select{font:inherit;color:inherit;min-height:44px;border:3px solid var(--ink);border-radius:8px;background:var(--w);padding:6px 14px}
+button,input,select,.btn{font:inherit;color:inherit;min-height:44px;border:3px solid var(--ink);border-radius:8px;background:var(--w);padding:6px 14px}
 button{font-weight:700;cursor:pointer}button:disabled{opacity:.45;cursor:default}
 button:hover:enabled{filter:brightness(.95)}:focus-visible{outline:3px solid var(--b);outline-offset:2px}
 .red{background:var(--r);color:#fff}.blue{background:var(--b);color:#fff}
+a.btn{display:grid;place-items:center;font-weight:700;text-decoration:none}
 [hidden]{display:none!important}p{margin:0}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* lobby */
@@ -59,7 +60,7 @@ dialog>div{display:grid;gap:12px}dialog .card{width:210px;margin:auto}dialog .ca
 <p id="err" role="alert"></p></form></div></main>
 <main id="game" data-tab="board" hidden><header><h1>Hádaj kto</h1><div id="players"></div><button id="add" class="blue">Pridať postavu</button><button id="copy"></button></header>
 <section id="status" aria-live="polite"></section>
-<section id="board"><div id="tools"><input type="search" id="find" placeholder="Hľadať postavu" aria-label="Hľadať postavu"><button data-u="">Všetci</button><button data-u="M">Marvel</button><button data-u="D">DC</button><button data-u="X">Iné</button><button id="bulk">Pridať fotky</button></div><div id="grid"></div></section>
+<section id="board"><div id="tools"><input type="search" id="find" placeholder="Hľadať postavu" aria-label="Hľadať postavu"><button data-u="">Všetci</button><button data-u="M">Marvel</button><button data-u="D">DC</button><button data-u="A">Anime</button><button data-u="X">Iné</button><button id="bulk">Pridať fotky</button></div><div id="grid"></div></section>
 <section id="chat"><div id="log"></div><form id="say"><input id="text" maxlength="200" autocomplete="off" aria-label="Správa"><button class="blue">Poslať</button><button class="red" type="button" id="tip" hidden>Tipnúť</button></form></section>
 <nav id="tabs"><button data-t="board">Postavy</button><button data-t="chat">Chat</button></nav></main>
 <dialog id="dlg"><div id="dbody"></div></dialog><input type="file" id="file" accept="image/*" hidden><input type="file" id="files" accept="image/*" multiple hidden>
@@ -74,15 +75,16 @@ dialog>div{display:grid;gap:12px}dialog .card{width:210px;margin:auto}dialog .ca
 <script>{
 const M=`Spider-Man|Peter Parker|Pavúčí muž;Iron Man|Tony Stark;Captain America|Steve Rogers|Kapitán Amerika;Thor;Hulk|Bruce Banner;Black Widow|Natasha Romanoff|Čierna vdova;Hawkeye|Clint Barton;Doctor Strange|Stephen Strange|Dr Strange;Black Panther|T'Challa|Čierny panter;Captain Marvel|Carol Danvers;Scarlet Witch|Wanda|Wanda Maximoff;Vision;Ant-Man|Scott Lang;Wasp;Falcon|Sam Wilson;Winter Soldier|Bucky|Bucky Barnes;Loki;Thanos;Ultron;Star-Lord|Peter Quill;Gamora;Drax;Rocket|Rocket Raccoon;Groot;Nebula;Wolverine|Logan;Deadpool|Wade Wilson;Professor X|Charles Xavier;Magneto;Storm;Cyclops;Jean Grey|Phoenix;Mystique;Beast;Rogue;Gambit;Venom|Eddie Brock;Carnage;Green Goblin|Norman Osborn;Doctor Octopus|Doc Ock;Miles Morales;Daredevil|Matt Murdock;Punisher|Frank Castle;Ghost Rider;Moon Knight|Marc Spector;Silver Surfer;Galactus;Doctor Doom|Dr Doom;Mister Fantastic|Reed Richards;Invisible Woman|Sue Storm;Human Torch|Johnny Storm;The Thing|Ben Grimm;Shang-Chi;Nick Fury`,
 D=`Batman|Bruce Wayne;Superman|Clark Kent;Wonder Woman|Diana Prince;The Flash|Barry Allen;Aquaman|Arthur Curry;Green Lantern|Hal Jordan;Cyborg|Victor Stone;Robin;Nightwing|Dick Grayson;Red Hood|Jason Todd;Batgirl|Barbara Gordon;Supergirl|Kara;Superboy;Shazam|Billy Batson;Martian Manhunter;Green Arrow|Oliver Queen;Black Canary;Zatanna;John Constantine|Constantine;Swamp Thing;Blue Beetle|Jaime Reyes;Booster Gold;Hawkman;Hawkgirl;Doctor Fate|Dr Fate;Starfire;Raven;Beast Boy;Black Adam;Joker;Harley Quinn;Catwoman|Selina Kyle;Penguin|Tučniak;Riddler;Two-Face|Harvey Dent;Poison Ivy;Scarecrow;Bane;Mr. Freeze|Victor Fries;Killer Croc;Ra's al Ghul;Deathstroke|Slade Wilson;Deadshot;Lex Luthor;General Zod|Zod;Brainiac;Doomsday;Darkseid;Lobo;Reverse-Flash|Eobard Thawne;Captain Cold;Sinestro;Cheetah;Peacemaker;Alfred|Alfred Pennyworth`;
+const A=`Goku|Son Goku|Kakarot;Vegeta;Gohan|Son Gohan;Piccolo;Frieza|Freeza;Cell;Majin Buu|Buu;Trunks;Beerus;Naruto|Naruto Uzumaki;Sasuke|Sasuke Uchiha;Sakura|Sakura Haruno;Kakashi|Kakashi Hatake;Itachi|Itachi Uchiha;Madara|Madara Uchiha;Gaara;Hinata|Hinata Hyuga;Jiraiya;Pain|Nagato;Luffy|Monkey D. Luffy;Zoro|Roronoa Zoro;Nami;Sanji;Usopp;Chopper|Tony Tony Chopper;Nico Robin;Ace|Portgas D. Ace;Shanks;Ichigo|Ichigo Kurosaki;Rukia|Rukia Kuchiki;Aizen|Sosuke Aizen;Light Yagami|Light|Kira;L|L Lawliet;Ryuk;Eren|Eren Yeager|Eren Jaeger;Mikasa|Mikasa Ackerman;Levi|Levi Ackerman;Armin|Armin Arlert;Tanjiro|Tanjiro Kamado;Nezuko|Nezuko Kamado;Zenitsu|Zenitsu Agatsuma;Inosuke|Inosuke Hashibira;Muzan|Muzan Kibutsuji;Deku|Izuku Midoriya|Midoriya;Bakugo|Katsuki Bakugo;Todoroki|Shoto Todoroki;All Might|Toshinori Yagi;Gojo|Satoru Gojo;Yuji Itadori|Itadori|Yuji;Megumi|Megumi Fushiguro;Sukuna|Ryomen Sukuna;Saitama|One Punch Man;Genos;Gon|Gon Freecss;Killua|Killua Zoldyck;Hisoka;Edward Elric;Alphonse Elric;Roy Mustang;Lelouch|Lelouch Lamperouge;Kaneki|Ken Kaneki;Denji|Chainsaw Man;Makima;Power;Anya|Anya Forger;Loid Forger|Loid;Yor Forger|Yor;Sung Jinwoo|Sung Jin-Woo|Jinwoo;Jotaro|Jotaro Kujo;Dio|Dio Brando;Giorno|Giorno Giovanna;Spike Spiegel;Asta;Kirito;Asuna;Rimuru|Rimuru Tempest;Sailor Moon|Usagi Tsukino;Ash Ketchum|Ash;Pikachu`;
 const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)];
 const norm=s=>String(s).normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g,'').replace(/^the/,'');
 const PAL=['#1463c9','#7a2fb0','#0d7d86','#c24a00','#b0185f','#3a4a5e','#2c7a35','#8a3b1c'];
 const mk=(line,u)=>{const a=line.split('|').map(s=>s.trim());return{id:u+'-'+norm(a[0]),name:a[0],u,keys:a.map(norm)}};
-const CH=[...M.split(';').map(l=>mk(l,'M')),...D.split(';').map(l=>mk(l,'D'))].sort((a,b)=>a.name.localeCompare(b.name));
+const CH=[...M.split(';').map(l=>mk(l,'M')),...D.split(';').map(l=>mk(l,'D')),...A.split(';').map(l=>mk(l,'A'))].sort((a,b)=>a.name.localeCompare(b.name));
 const byId=Object.fromEntries(CH.map(c=>[c.id,c]));
 /* vlastné postavy: uložené v prehliadači a zdieľané s hráčmi v miestnosti */
 const own=()=>CH.filter(c=>c.own),saveOwn=()=>{try{localStorage.setItem('hk-ch',JSON.stringify(own().map(c=>({name:c.name,u:c.u}))))}catch{}};
-function addChar(name,u){name=String(name??'').replace(/\s+/g,' ').trim().slice(0,40);const k=norm(name);if(!k||!['M','D','X'].includes(u)||own().length>=300)return null;const old=CH.find(c=>c.keys.includes(k));if(old)return old;
+function addChar(name,u){name=String(name??'').replace(/\s+/g,' ').trim().slice(0,40);const k=norm(name);if(!k||!['M','D','A','X'].includes(u)||own().length>=300)return null;const old=CH.find(c=>c.keys.includes(k));if(old)return old;
  const c={id:'X-'+k.slice(0,40),name,u,keys:[k],own:true};CH.push(c);CH.sort((a,b)=>a.name.localeCompare(b.name));byId[c.id]=c;saveOwn();return c}
 function delChar(id){const i=CH.findIndex(c=>c.id===id&&c.own);if(i<0)return;CH.splice(i,1);delete byId[id];saveOwn()}
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.filter(x=>x!=null&&x!==false));return e};
@@ -93,7 +95,7 @@ const rnd=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toStrin
 
 /* ---------- fotky ---------- */
 const PH={},pend=[];let idb=null;const okPic=p=>typeof p==='string'&&p.length<200000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p);
-const okId=i=>typeof i==='string'&&/^[MDX]-[a-z0-9]{1,40}$/.test(i);
+const okId=i=>typeof i==='string'&&/^[MDAX]-[a-z0-9]{1,40}$/.test(i);
 function keep(id,p){PH[id]=p;try{idb?.transaction('p','readwrite').objectStore('p').put(p,id)}catch{}}
 try{const q=indexedDB.open('hadajkto',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>{idb=q.result;idb.transaction('p').objectStore('p').openCursor().onsuccess=e=>{const c=e.target.result;if(c){if(!PH[c.key])PH[c.key]=c.value;c.continue()}else grid()}};q.onerror=e=>e.preventDefault()}catch{}
 async function shrink(f){const u=URL.createObjectURL(f);try{const i=new Image;i.src=u;await i.decode();const k=Math.min(1,360/Math.min(i.width,i.height)),s=Math.min(1,700/(Math.max(i.width,i.height)*k))*k;const c=el('canvas',{width:Math.max(1,i.width*s|0),height:Math.max(1,i.height*s|0)}),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.8)}finally{URL.revokeObjectURL(u)}}
@@ -187,10 +189,18 @@ function show(...k){dlgLast=false;$('#dbody').replaceChildren(...k.filter(Boolea
 const no=(t='Zrušiť')=>el('button',{textContent:t,onclick:shut});
 function ask2(q,y,fn){show(el('h2',{textContent:q}),el('button',{className:'red',textContent:y,onclick:()=>{shut();fn()}}),no())}
 let target=null;$('#dlg').onclose=()=>target=null;
-function photoBtn(c,again){target={c,again};return[el('button',{textContent:PH[c.id]?'Zmeniť fotku':'Pridať fotku',onclick:()=>$('#file').click()}),el('p',{textContent:'Fotku môžeš aj skopírovať a vložiť cez Ctrl+V.'})]}
+function photoBtn(c,again){target={c,again};const er=el('p',{textContent:'Skopíruj obrázok na webe a vlož ho sem (Ctrl+V).'});er.setAttribute('role','status');
+ const q=c.name+' '+({M:'Marvel',D:'DC Comics',A:'anime'}[c.u]||'');
+ return[el('a',{className:'btn',target:'_blank',rel:'noopener',href:'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(q),textContent:'Nájsť obrázok'}),
+ navigator.clipboard?.read&&el('button',{className:'blue',textContent:'Vložiť skopírovaný obrázok',onclick:async()=>{try{for(const i of await navigator.clipboard.read()){const t=i.types.find(t=>t.startsWith('image/'));if(t)return setPhoto(await i.getType(t))}er.textContent='V schránke nie je obrázok. Skopíruj samotný obrázok, nie odkaz.'}catch{er.textContent='Prehliadač to nedovolil. Skús Ctrl+V alebo fotku zo zariadenia.'}}}),
+ el('button',{textContent:PH[c.id]?'Zmeniť fotku zo zariadenia':'Fotka zo zariadenia',onclick:()=>$('#file').click()}),er].filter(Boolean)}
+/* postupné dopĺňanie fotiek */
+function wizard(skip=new Set()){const all=CH.filter(c=>!uni||c.u===uni),l=all.filter(c=>!PH[c.id]),c=l.find(c=>!skip.has(c.id));
+ if(!c)return show(el('h2',{textContent:l.length?'To je všetko':'Všetky postavy majú fotku'}),l.length&&el('p',{textContent:'Bez fotky zostáva: '+l.length}),no('Hotovo'));
+ show(el('h2',{textContent:c.name}),el('p',{textContent:`S fotkou ${all.length-l.length} z ${all.length}`}),...photoBtn(c,()=>wizard(skip)),el('button',{textContent:'Preskočiť',onclick:()=>{skip.add(c.id);wizard(skip)}}),no('Skončiť'))}
 function confirmPick(c){show(card(c),el('button',{className:'red',textContent:'Vybrať túto postavu',onclick:()=>{shut();if(!mine()||S.phase!=='pick')return;secret={...c,round:S.round,fresh:!!c.fresh,from:S.msgs.at(-1)?.id+1||0};ses.set('secret',secret);act({t:'picked'});tab('chat')}}),...photoBtn(c,confirmPick),rm(c),no())}
 const canPick=()=>mine()&&S.phase==='pick';
-function addDlg(){const i=el('input',{id:'cname',maxLength:40,placeholder:'Napr. Homelander',required:true}),u=el('select',{id:'cuni'},el('option',{value:'M',textContent:'Marvel'}),el('option',{value:'D',textContent:'DC'}),el('option',{value:'X',textContent:'Iné'})),er=el('p');er.setAttribute('role','alert');
+function addDlg(){const i=el('input',{id:'cname',maxLength:40,placeholder:'Napr. Homelander',required:true}),u=el('select',{id:'cuni'},el('option',{value:'M',textContent:'Marvel'}),el('option',{value:'D',textContent:'DC'}),el('option',{value:'A',textContent:'Anime'}),el('option',{value:'X',textContent:'Iné'})),er=el('p');er.setAttribute('role','alert');
  const f=el('form',{className:'box',style:'border:0;padding:0;text-align:left',onsubmit(e){e.preventDefault();const k=norm(i.value);if(!k){er.textContent='Napíš meno postavy.';return}if(CH.some(c=>c.keys.includes(k))){er.textContent='Táto postava už v hre je.';return}const c=addChar(i.value,u.value);if(!c){er.textContent='Postavu sa nepodarilo pridať.';return}if(canPick())c.fresh=true;share({t:'ch',name:c.name,u:c.u});grid();canPick()?confirmPick(c):added(c)}},el('label',{},'Meno postavy',i),el('label',{},'Odkiaľ je',u),er,el('button',{className:'red',textContent:'Uložiť postavu'}));
  show(el('h2',{textContent:'Pridať postavu'}),f,no());i.focus()}
 const rm=c=>c.own&&el('button',{textContent:'Odstrániť postavu',onclick:()=>ask2(`Odstrániť postavu ${c.name}?`,'Odstrániť',()=>{delChar(c.id);share({t:'del',id:c.id});grid()})});
@@ -199,7 +209,7 @@ function showLast(){const l=S.last;if(!l)return;const w=l.win&&pl(l.win);show(el
 async function setPhoto(f){const t=target;if(!t||!f)return;try{const p=await shrink(f);keep(t.c.id,p);if(mine())t.c.fresh=true;share({t:'ph',id:t.c.id,p});grid();t.again(t.c)}catch{show(el('h2',{textContent:'Túto fotku sa nepodarilo otvoriť'}),el('p',{textContent:'Skús JPG alebo PNG.'}),no('Zavrieť'))}}
 $('#file').onchange=e=>{const f=e.target.files[0];setPhoto(f);e.target.value=''};
 addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])].find(f=>f.type.startsWith('image/'));if(f&&target){e.preventDefault();setPhoto(f)}});
-$('#bulk').onclick=()=>show(el('h2',{textContent:'Pridať viac fotiek naraz'}),el('p',{textContent:'Pomenuj súbory podľa postáv, napríklad batman.jpg alebo iron man.png. Hra ich sama priradí a pošle aj ostatným hráčom.'}),el('button',{className:'red',textContent:'Vybrať súbory',onclick:()=>$('#files').click()}),no());
+$('#bulk').onclick=()=>show(el('h2',{textContent:'Pridať fotky'}),el('button',{className:'red',textContent:'Dopĺňať postupne',onclick:()=>wizard()}),el('p',{textContent:'Alebo vyber viac súborov naraz. Pomenuj ich podľa postáv, napríklad batman.jpg alebo iron man.png. Hra ich sama priradí a pošle aj ostatným hráčom.'}),el('button',{textContent:'Vybrať súbory',onclick:()=>$('#files').click()}),no());
 $('#files').onchange=async e=>{const fs=[...e.target.files];e.target.value='';const bad=[];let n=0;for(const f of fs){const k=norm(f.name.replace(/\.[^.]+$/,'')),c=CH.find(c=>c.keys.includes(k));try{if(!c)throw 0;const p=await shrink(f);keep(c.id,p);share({t:'ph',id:c.id,p});n++}catch{bad.push(f.name)}}grid();show(el('h2',{textContent:`Pridané fotky: ${n}`}),bad.length&&el('p',{textContent:'Nepriradené: '+bad.slice(0,12).join(', ')}),no('Hotovo'))};
 $('#add').onclick=addDlg;$('#find').oninput=grid;$$('#tools [data-u]').forEach(b=>b.onclick=()=>{uni=b.dataset.u;grid()});$('#tip').onclick=()=>{const t=$('#text'),x=t.value.trim();if(!x){t.placeholder='Napíš meno postavy a stlač Tipnúť';t.focus();return}act({t:'guess',x});t.value=''};
 $$('#tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
