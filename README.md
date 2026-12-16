@@ -12,3 +12,6 @@ Neoficiálny fanúšikovský projekt, nie je spojený s Marvelom, DC ani tvorcam
 
 - **Hádaj kto**: jeden vyberie postavu, ostatní sa pýtajú a tipujú.
 - **Podvodník** (aspoň 3 hráči): všetci okrem jedného dostanú tú istú postavu, každý povie jedno slovo a hlasuje sa, kto blafuje.
+- **Kto som ja?** (aspoň 2): každý má postavu, ktorú nevidí, a pýta sa, kým neuhádne, kto je.
+- **Kto z nás?** (aspoň 3): tajné hlasovanie o otázkach.
+- **Draft tímov** (aspoň 3): každý si vyberie 3 alebo 5 postáv a hlasuje sa, čí tím by vyhral.

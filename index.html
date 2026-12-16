@@ -29,6 +29,9 @@ a.btn{display:grid;place-items:center;font-weight:700;text-decoration:none}
 #warn{color:var(--err);font-weight:700;padding:0 12px}#warn:empty{display:none}
 #pod{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:7px;padding:10px;border-bottom:3px solid var(--ln);background:var(--pale);max-height:46%;overflow-y:auto;flex:none}
 #pod>*{display:grid;grid-template-columns:26px 1fr auto;gap:2px 7px;align-items:center;text-align:left;border:3px solid var(--ln);border-radius:10px;background:var(--s2);padding:6px 9px;min-height:60px;font-weight:600}#pod i{grid-column:1/-1;font:700 19px/1.15 Barlow,system-ui,sans-serif;overflow-wrap:anywhere}#pod .now{background:var(--y)}#pod .mine{background:var(--r);color:#fff}#pod small{font-size:13px}
+#pod.big{max-height:72%;grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}#pod p{grid-column:1/-1;border:0;background:none;display:block;min-height:0;font:700 21px/1.25 Barlow,system-ui,sans-serif;text-align:center;padding:4px}
+.minis{grid-column:1/-1;display:flex;gap:4px;flex-wrap:wrap}.minis .card{width:38px;height:38px;min-height:0;border-width:2px;border-radius:6px}.minis .card b{display:none}#pod em{grid-column:1/-1;font-style:normal;font-size:14px;line-height:1.25}
+.who{display:grid;grid-template-columns:46px 1fr auto;gap:10px;align-items:center;border:3px solid var(--ln);border-radius:8px;padding:5px 10px 5px 5px;background:var(--s2)}dialog .who .card,dialog .minis .card{width:44px;height:44px;min-height:0;margin:0;border-width:2px}dialog .who .card b,dialog .minis .card b{display:none}.tm{border:3px solid var(--ln);border-radius:8px;padding:8px 10px;background:var(--s2);display:grid;gap:5px}
 /* game */
 #game{height:100%;height:100dvh;display:grid;grid-template:auto auto minmax(0,1fr)/minmax(0,1fr) 380px;gap:10px;padding:10px;max-width:1500px;margin:auto}
 header{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}header h1{margin-right:auto}
@@ -77,8 +80,8 @@ html.dark{color-scheme:dark;--ink:#f4f0e8;--w:#23212f;--ln:#57526f;--fill:#0a091
 </style></head><body>
 <main id="lobby"><div><div id="fan"></div><h1>Hádaj kto</h1>
 <form class="box" id="start"><label>Tvoje meno<input id="name" maxlength="16" autocomplete="nickname" required></label><div id="look"></div>
-<label>Typ hry<select id="gtype"><option value="hk">Hádaj kto</option><option value="pod">Podvodník (aspoň 3 hráči)</option></select></label>
-<div class="row two"><label>Počet kôl<select id="rounds"><option>5</option><option selected>6</option><option>8</option><option>10</option></select></label><label>Režim<select id="mode"><option value="0">Každý sám</option><option value="1">Dva tímy</option></select></label></div>
+<label>Typ hry<select id="gtype"><option value="hk">Hádaj kto</option><option value="pod">Podvodník (aspoň 3 hráči)</option><option value="ja">Kto som ja? (aspoň 2)</option><option value="who">Kto z nás? (aspoň 3)</option><option value="draft">Draft tímov (aspoň 3)</option></select></label>
+<div class="row two"><label>Počet kôl<select id="rounds"><option>1</option><option>3</option><option>5</option><option selected>6</option><option>8</option><option>10</option></select></label><label>Režim<select id="mode"><option value="0">Každý sám</option><option value="1">Dva tímy</option></select></label></div>
 <button class="red" id="create" type="button">Vytvoriť miestnosť</button>
 <label for="code">Alebo sa pripoj ku kamarátovi</label><div class="row"><input id="code" maxlength="5" placeholder="Kód miestnosti" autocomplete="off"><button class="blue">Pripojiť</button></div>
 <p id="err" role="alert"></p></form><div class="row mid"><button type="button" class="adm">Admin</button><button type="button" id="lead">Rebríček</button><button type="button" class="thm" id="thm2"></button></div><p id="pinfo"></p></div></main>
@@ -190,7 +193,7 @@ const send=(c,m)=>{try{if(c?.open)c.send(m)}catch{}};
 const act=m=>host?handle(me,m):send(conn,m);
 const pl=id=>S.players.find(p=>p.id===id);
 /* skrytú správu (ešte neposúdenú alebo s odpoveďou) dostane len autor, vyberajúci a kto už uhádol */
-function view(id){const {tokens,ans,pod:P,...pub}=H;if(P){pub.pod={order:P.order,turn:H.phase==='words'?P.order[P.i]:null,words:P.words,voted:Object.keys(P.votes),my:P.votes[id]||null,imp:H.phase==='last'?P.imp:null};pub.role=P.imp===id?{imp:true}:P.order.includes(id)?{cid:P.c.id,name:P.c.name,u:P.c.u}:null}
+function view(id){const {tokens,ans,pod:P,...pub}=H;if(P&&H.game!=='pod')Object.assign(pub,gView(P,id));else if(P){pub.pod={order:P.order,turn:H.phase==='words'?P.order[P.i]:null,words:P.words,voted:Object.keys(P.votes),my:P.votes[id]||null,imp:H.phase==='last'?P.imp:null};pub.role=P.imp===id?{imp:true}:P.order.includes(id)?{cid:P.c.id,name:P.c.name,u:P.c.u}:null}
  const in_=id===H.chooser||H.got.some(g=>g.id===id);return JSON.parse(JSON.stringify({...pub,players:H.players.map(({imps,...p})=>p),msgs:H.msgs.filter(m=>!m.hid||in_||m.by===id)}))}
 function sync(){ses.set('host',{H,code});for(const[i,c]of Object.entries(conns))send(c,{t:'state',s:view(i)});S=view(me);onState()}
 function log(kind,text,by=null,hid=false){H.msgs.push({id:H.next++,kind,text,by,a:null,hid,ts:Date.now()});if(H.msgs.length>150)H.msgs.shift()}
@@ -209,10 +212,10 @@ const relay=(from,m)=>{for(const[i,c]of Object.entries(conns))if(i!==from)send(c
 const hello=async c=>{await ready;send(c,{t:'idx',m:Object.fromEntries(Object.entries(REC).map(([i,r])=>[i,r.x.v]))})};
 async function wire(c,m,from){if(m.t==='idx'){await ready;for(const[i,r]of Object.entries(REC))if(!(m.m?.[i]>=r.x.v)){if(!c.open)return;send(c,{t:'rec',b:r.b,s:r.s});if(c.relay)await new Promise(k=>setTimeout(k,250))}}else if(await apply(m.b,m.s)&&host)relay(from,{t:'rec',b:m.b,s:m.s})}
 /* ---------- minihra Podvodník ---------- */
-const podHit=x=>{const k=norm(String(x).replace(/^\s*(je|si|tipujem)?\s*(to|je to)?\s+/i,'')),K=H.pod.c.keys;return[norm(x),k].some(g=>K.includes(g)||(g.length>5&&!CH.some(c=>c.keys.includes(g))&&K.some(q=>q.length>5&&near(g,q))))};
+const hitC=(K,x)=>{const k=norm(String(x).replace(/^\s*(je|si|som|tipujem)?\s*(to|je to)?\s+/i,''));return[norm(x),k].some(g=>K.includes(g)||(g.length>5&&!CH.some(c=>c.keys.includes(g))&&K.some(q=>q.length>5&&near(g,q))))},podHit=x=>hitC(H.pod.c.keys,x);
 const onP=id=>H.players.find(p=>p.id===id)?.on;
 /* posunie hru, keď je niekto odpojený alebo už všetci skončili */
-function podCheck(){const P=H.pod;if(!P)return;
+function podCheck(){const P=H.pod;if(!P)return;if(H.game!=='pod')return gCheck();
  if(H.phase==='words'){while(P.i<P.order.length&&!onP(P.order[P.i]))P.i++;if(P.i>=P.order.length){H.phase='vote';P.votes={};log('sys','Všetky slová zazneli. Poraďte sa a hlasujte, kto je podvodník!')}}
  else if(H.phase==='vote'){const v=P.order.filter(onP);if(v.length&&v.every(i=>P.votes[i]))podCount()}
  else if(H.phase==='last'&&!onP(P.imp))podEnd(true,false)}
@@ -221,12 +224,53 @@ function podCount(){const P=H.pod,n={};for(const t of Object.values(P.votes))n[t
 function podEnd(caught,steal){const P=H.pod,got=[],add=(id,pts)=>{got.push({id,pts});H.players.find(p=>p.id===id).score+=pts};
  for(const[v,t]of Object.entries(P.votes))if(t===P.imp&&v!==P.imp)add(v,3);if(!caught)add(P.imp,5);else if(steal)add(P.imp,3);got.sort((a,b)=>b.pts-a.pts);
  H.last={n:H.next++,cid:P.c.id,name:P.c.name,got,pod:{imp:P.imp,caught,steal}};if(!H.used.includes(P.c.id))H.used.push(P.c.id);
- log('sys',`Podvodník bol ${nm(P.imp)}, postava bola ${P.c.name}.`);H.pod=null;H.cat='';H.round++;
- if(H.gr>=H.total){H.phase='end';log('sys','Koniec hry!')}else{H.gr++;H.phase='pwait'}}
+ log('sys',`Podvodník bol ${nm(P.imp)}, postava bola ${P.c.name}.`);roundOver()}
+function roundOver(){H.pod=null;H.cat='';H.round++;if(H.gr>=H.total){H.phase='end';log('sys','Koniec hry!')}else{H.gr++;H.phase='pwait'}}
+/* ---------- minihry: Kto som ja, Kto z nás, Draft tímov ---------- */
+const GAMES={hk:['Hádaj kto',2],pod:['Podvodník',3],ja:['Kto som ja?',2],who:['Kto z nás?',3],draft:['Draft tímov',3]};
+const OTAZKY=`prvý zomrel v Stranger Things|prežil najdlhšie v zombie apokalypse|vstúpil na temnú stranu sily|skončil v Slizoline|bol najlepší superhrdina|bol najlepší záporák|predal Prsteň moci na internete|zaspal uprostred záverečnej bitky|minul všetky peniaze za jeden deň|sa stratil aj s navigáciou|prehovoril prvý pri výsluchu|vydržal najdlhšie bez mobilu|sa smial v najnevhodnejšej chvíli|bol najlepší prezident|adoptoval draka|zjedol poslednú pizzu a zaprel to|vyhral v súboji s Thanosom|sa spriatelil so záporákom|omylom odpálil laboratórium|si postavil vlastný Iron Man oblek|prišiel neskoro na vlastnú svadbu|sa stal slávnym youtuberom|najrýchlejšie ušiel pred Demogorgonom|zabudol, aké má superschopnosti|používal neviditeľnosť na hlúposti|bol najhorší tajný agent|vyhral Turnaj troch čarodejníkov|by sa bál ísť do pivnice|presvedčil Homera, aby cvičil|plakal pri animovanom filme|najviac švindľoval v hre|bol najlepší kapitán pirátskej lode|prežil deň s Levim Ackermanom|zjedol čokoľvek za 100 eur|sa pohádal s postavou v telke|mal doma najväčší neporiadok|prespal budík aj s piatimi opakovaniami|vymyslel najhorší plán, ktorý by vyšiel|bol najlepší učiteľ v Rokforte|ukradol Batmobil len na prevezenie|zostal pokojný, keď všetci panikária|najdlhšie vydržal v saune|by si kúpil úplnú zbytočnosť|vyhral súťaž v jedení burgrov|skončil ako meme|sa zasekol vo výťahu|najlepšie klamal|prvý zistil, kto je vrah|prvý vyzradil tajomstvo|prežil na opustenom ostrove`.split('|').map(x=>'Kto z nás by '+x.replace(/^by /,'')+'?');
+const RN=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n,mix=l=>{l=[...l];for(let i=l.length-1;i>0;i--){const j=RN(i+1);[l[i],l[j]]=[l[j],l[i]]}return l},lite=c=>({id:c.id,name:c.name,u:c.u});
+const dWho=P=>{const n=P.order.length,k=P.i/n|0,j=P.i%n;return P.order[k%2?n-1-j:j]},dTaken=P=>Object.values(P.teams).flat().map(c=>c.id);
+/* čo vidí daný hráč; pri Kto som ja nikdy nie vlastnú postavu */
+function gView(P,id){const v={order:P.order,voted:Object.keys(P.votes||{}),my:P.votes?.[id]||null};
+ if(H.game==='who')v.q=P.q;
+ if(H.game==='draft'){v.teams=P.teams;v.size=P.size;v.u=P.u;v.turn=H.phase==='draft'?dWho(P):null}
+ if(H.game==='ja'){v.turn=P.order[P.i];v.q=P.q;v.done=P.got.map(g=>g.id);v.chars=Object.fromEntries(P.order.filter(i=>i!==id||v.done.includes(i)).map(i=>[i,lite(P.chars[i])]))}
+ return{pod:v,role:null}}
+function tally(P){const n=Object.fromEntries(P.order.map(i=>[i,0]));for(const t of Object.values(P.votes))n[t]++;return Object.entries(n).sort((a,b)=>b[1]-a[1])}
+function gCheck(){const P=H.pod,allV=()=>{const v=P.order.filter(onP);return v.length&&v.every(i=>P.votes[i])};
+ if(H.phase==='gvote'){if(allV())whoEnd()}
+ else if(H.phase==='draft'){const end=P.order.length*P.size;while(P.i<end&&!onP(dWho(P)))dPick(dWho(P));if(P.i>=end){H.phase='dvote';P.votes={};log('sys','Tímy sú hotové. Hlasujte, ktorý by vyhral!')}}
+ else if(H.phase==='dvote'){if(allV())draftEnd()}
+ else if(H.phase==='jask'&&(!onP(P.order[P.i])||P.got.some(g=>g.id===P.order[P.i])))jaNext()}
+function whoEnd(){const P=H.pod,t=tally(P);for(const[i,n]of t)H.players.find(p=>p.id===i).score+=n;H.last={n:H.next++,g:'who',q:P.q,t,got:[]};log('sys',`${P.q} Najviac hlasov: ${t.filter(x=>x[1]===t[0][1]).map(x=>nm(x[0])).join(', ')}.`);roundOver()}
+function dPick(id,c){const P=H.pod;if(!c){const l=CH.filter(c=>(!P.u||c.u===P.u)&&!dTaken(P).includes(c.id));c=l[RN(l.length)]}P.teams[id].push(lite(c));P.i++;log('sys',`${nm(id)} berie: ${c.name}`)}
+function draftEnd(){const P=H.pod,t=tally(P),top=t[0][1],got=[];for(const[i,n]of t){const pts=n+(n===top&&n?3:0);if(pts){got.push({id:i,pts});H.players.find(p=>p.id===i).score+=pts}}
+ H.last={n:H.next++,g:'draft',t,teams:P.teams,got};log('sys',`Najlepší tím: ${t.filter(x=>x[1]===top).map(x=>nm(x[0])).join(', ')}.`);roundOver()}
+function jaNext(){const P=H.pod,n=P.order.length;P.q=null;for(let k=1;k<=n;k++){const j=(P.i+k)%n,i=P.order[j];if(onP(i)&&!P.got.some(g=>g.id===i)){P.i=j;return}}jaEnd()}
+function jaEnd(){const P=H.pod;H.last={n:H.next++,g:'ja',got:P.got,chars:Object.fromEntries(P.order.map(i=>[i,lite(P.chars[i])]))};log('sys','Koniec kola, všetky postavy sú odhalené.');roundOver()}
+function gDo(id,m){const P=H.pod,f=H.phase,boss=id==='p1',G=H.game;
+ if(m.t==='pstart'&&boss&&f==='pwait'){const on=mix(H.players.filter(p=>p.on).map(p=>p.id));if(on.length<GAMES[G][1])return false;const u=Object.hasOwn(UN,m.u)?m.u:'';H.last=null;H.round++;
+  if(G==='who'){let q=String(m.q||'').trim().slice(0,140);if(!q){H.usedQ??=[];let l=OTAZKY.filter(x=>!H.usedQ.includes(x));if(!l.length){H.usedQ=[];l=OTAZKY}q=l[RN(l.length)];H.usedQ.push(q)}H.pod={order:H.players.filter(p=>p.on).map(p=>p.id),q,votes:{}};H.phase='gvote';log('sys',q)}
+  else if(G==='draft'){const size=[3,5].includes(m.size)?m.size:5;if(CH.filter(c=>!u||c.u===u).length<size*on.length)return false;H.pod={order:on,i:0,size,u,teams:Object.fromEntries(on.map(i=>[i,[]])),votes:{}};H.phase='draft';H.cat=u?UN[u]:'Všetky';log('sys',`Draft začína! Každý si vyberie ${size===3?'3 postavy':'5 postáv'}. Prvý ide ${nm(on[0])}.`)}
+  else{let l=CH.filter(c=>!u||c.u===u),fr=l.filter(c=>!H.used.includes(c.id));if(fr.length>=on.length)l=fr;if(l.length<on.length)l=CH;const c=mix(l);H.pod={order:on,i:0,q:null,got:[],chars:Object.fromEntries(on.map((i,k)=>[i,{...lite(c[k]),keys:c[k].keys}]))};for(const x of Object.values(H.pod.chars))if(!H.used.includes(x.id))H.used.push(x.id);H.phase='jask';H.cat=u?UN[u]:'';log('sys',`Každý má svoju postavu. Pýta sa ${nm(on[0])}.`)}
+  return true}
+ if(!P)return false;
+ if(m.t==='vote'&&(f==='gvote'||f==='dvote')&&P.order.includes(id)&&P.order.includes(m.to)&&(f==='gvote'||m.to!==id)){P.votes[id]=m.to;gCheck();return true}
+ if(m.t==='pcount'&&boss&&(f==='gvote'||f==='dvote')&&Object.keys(P.votes).length){f==='gvote'?whoEnd():draftEnd();return true}
+ if(m.t==='dpick'&&f==='draft'&&dWho(P)===id){const c=byId[m.id];if(!c||(P.u&&c.u!==P.u)||dTaken(P).includes(c.id))return false;dPick(id,c);gCheck();return true}
+ if(m.t==='pskip'&&boss&&f==='draft'){dPick(dWho(P));gCheck();return true}
+ if(f==='jask'){const t=P.order[P.i];
+  if(m.t==='say'&&id===t&&!P.q){const x=String(m.x||'').trim().slice(0,200);if(!x)return false;log('q',x,id);P.q=H.msgs.at(-1).id;return true}
+  if(m.t==='ans'&&id!==t&&P.q&&m.id===P.q&&['Áno','Nie','Čiastočne','Neviem'].includes(m.a)){const q=H.msgs.find(q=>q.id===P.q);if(q)q.a=m.a;P.q=null;if(m.a==='Nie')jaNext();return true}
+  if(m.t==='guess'&&id===t){const ok=hitC(P.chars[id].keys,m.x);log('guess',String(m.x||'').slice(0,50),id);H.msgs.at(-1).a=ok?'Správne!':'Nie';if(ok){const pts=PTS[P.got.length]||1;P.got.push({id,pts});H.players.find(p=>p.id===id).score+=pts;log('sys',`${nm(id)} uhádol, kto je! (+${pts} b.)`)}jaNext();return true}
+  if(m.t==='pskip'&&boss){jaNext();return true}
+  if(m.t==='pend'&&boss){jaEnd();return true}}
+ return false}
 /* náhodný podvodník; kto ním bol častejšie ako ostatní, má menšiu šancu, nikdy však nulovú */
 function pickImp(ids){const ps=ids.map(i=>H.players.find(p=>p.id===i)),lo=Math.min(...ps.map(p=>p.imps||0)),w=ps.map(p=>1/(1+2*Math.min(3,(p.imps||0)-lo)));
  let x=crypto.getRandomValues(new Uint32Array(1))[0]/2**32*w.reduce((a,b)=>a+b,0),k=0;while(k<w.length-1&&(x-=w[k])>=0)k++;ps[k].imps=(ps[k].imps||0)+1;return ids[k]}
-function podDo(id,m){const P=H.pod,f=H.phase,boss=id==='p1';
+function podDo(id,m){if(H.game!=='pod')return gDo(id,m);const P=H.pod,f=H.phase,boss=id==='p1';
  if(m.t==='pstart'&&boss&&f==='pwait'){const on=H.players.filter(p=>p.on).map(p=>p.id);if(on.length<3)return false;const R=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n;for(let i=on.length-1;i;i--){const j=R(i+1);[on[i],on[j]]=[on[j],on[i]]}
   let l=CH.filter(c=>!m.u||c.u===m.u);if(!l.length)l=CH;const fr=l.filter(c=>!H.used.includes(c.id));if(fr.length)l=fr;const c=l[R(l.length)];H.pod={order:on,i:0,words:{},votes:{},imp:pickImp(on),c:{id:c.id,name:c.name,u:c.u,keys:c.keys}};H.phase='words';H.round++;H.last=null;H.cat=UN[c.u]||'';log('sys',`Kolo ${H.gr}: postava je rozdaná. Začína ${nm(on[0])}.`);return true}
  if(m.t==='word'&&f==='words'&&P.order[P.i]===id){const x=String(m.x||'').trim().split(/\s+/)[0].slice(0,20);if(!x)return false;(P.words[id]??=[]).push(x);P.i++;log('word',x,id);podCheck();return true}
@@ -236,7 +280,7 @@ function podDo(id,m){const P=H.pod,f=H.phase,boss=id==='p1';
  if(m.t==='pcount'&&boss&&f==='vote'&&Object.keys(P.votes).length){podCount();return true}
  if(m.t==='guess'&&f==='last'&&id===P.imp){const ok=podHit(m.x);log('msg',`Tipujem: ${String(m.x).slice(0,50)}`,id);podEnd(true,ok);return true}
  return false}
-function handle(id,m){if(!m||typeof m!=='object')return;if(H.game==='pod'&&podDo(id,m))return sync();const ch=id===H.chooser,ask=H.phase==='ask';
+function handle(id,m){if(!m||typeof m!=='object')return;if(H.game!=='hk'&&podDo(id,m))return sync();const ch=id===H.chooser,ask=H.phase==='ask';
  if(m.t==='picked'&&ch&&H.phase==='pick'){H.phase='ask';H.last=null;H.got=[];H.ans=null;H.t0=Date.now();H.cat=Object.hasOwn(UN,m.u)?UN[m.u]:'';const p=H.players.find(p=>p.id===id);p.picks=(p.picks||0)+1;log('sys',`${nm(id)} má vybranú postavu.${H.cat?` Skupina: ${H.cat}.`:''} Pýtajte sa!`)}
  else if(m.t==='say'){const x=String(m.x||'').trim().slice(0,200);if(!x)return;const done=ask&&H.got.some(g=>g.id===id);const g=ask&&can(H,id);log(g&&!done?'q':'msg',x,id,g||done)}
  else if(m.t==='re'){const x=RE[m.i],l=H.msgs.at(-1),p=H.players.find(p=>p.id===id);if(!x||Date.now()-(react[id]||0)<200)return;react[id]=Date.now();if(l?.kind==='re'&&l.by===id&&[...l.text].length<8)l.text+=x;else log('re',x,id)}
@@ -244,13 +288,13 @@ function handle(id,m){if(!m||typeof m!=='object')return;if(H.game==='pod'&&podDo
  else if(m.t==='hint'&&ch&&ask&&H.hints<3){H.hints++;H.hint=String(m.x).slice(0,120);log('sys',`Nápoveda ${H.hints} z 3. Za uhádnutie je teraz o ${H.hints} b. menej.`)}
  else if(m.t==='guess'&&ask&&can(H,id)&&!H.got.some(g=>g.id===id))log('guess',String(m.x||'').slice(0,50),id,true);
  else if(m.t==='pass'&&ch&&ask){const q=H.msgs.find(q=>q.id===m.id&&q.kind==='q');if(!q?.hid||q.a)return;q.hid=false}
- else if(m.t==='new'&&id==='p1'&&H.phase==='end'){H.players.forEach(p=>{p.score=0;p.picks=0});H.gid=rnd();if(typeof m.tm==='boolean')H.teams=m.tm;H.gr=1;H.total=ROUNDS.includes(m.n)?m.n:H.total;even();H.last=null;H.got=[];if(m.g==='pod'||m.g==='hk')H.game=m.g;if(H.game==='pod'){H.teams=false;podReset();log('sys','Nová hra: Podvodník!')}else{turn(nextP());log('sys','Nová hra! Začína '+nm(H.chooser)+'.')}}
+ else if(m.t==='new'&&id==='p1'&&H.phase==='end'){H.players.forEach(p=>{p.score=0;p.picks=0});H.gid=rnd();if(typeof m.tm==='boolean')H.teams=m.tm;H.gr=1;H.total=ROUNDS.includes(m.n)?m.n:H.total;even();H.last=null;H.got=[];if(Object.hasOwn(GAMES,m.g))H.game=m.g;if(H.game!=='hk'){H.teams=false;podReset();log('sys',`Nová hra: ${GAMES[H.game][0]}`)}else{turn(nextP());log('sys','Nová hra! Začína '+nm(H.chooser)+'.')}}
  else if(m.t==='ans'&&ch&&ask){const q=H.msgs.find(q=>q.id===m.id&&q.kind==='q');if(!q||!['Áno','Nie','Čiastočne','Neviem'].includes(m.a))return;q.a=m.a}
  else if(m.t==='verdict'&&ch&&ask){const q=H.msgs.find(q=>q.id===m.id&&(q.kind==='guess'||q.kind==='q'));if(!q||q.a)return;if(!m.ok){q.a='Nie';q.hid=false}else if(okId(m.cid)&&!H.got.some(g=>g.id===q.by)){q.a='Správne!';H.ans={cid:m.cid,name:m.name};const n=H.got.length,pts=Math.max(1,(PTS[n]||1)+bonus(q.ts-H.t0)-H.hints);H.players.find(p=>p.id===H.chooser).score+=CP;H.got.push({id:q.by,pts});H.players.find(p=>p.id===q.by).score+=pts;log('sys',`${nm(q.by)} uhádol ako ${n+1}. (+${pts} b.)`);maybeEnd()}else return}
  else if(m.t==='reveal'&&ch&&ask)finish(m);
- else if(m.t==='skip'&&H.game!=='pod'&&H.phase!=='end'&&(id==='p1'||ch||!H.players.find(p=>p.id===H.chooser)?.on)){turn(nextP());log('sys','Na rade je '+nm(H.chooser)+'.')}
+ else if(m.t==='skip'&&H.game==='hk'&&H.phase!=='end'&&(id==='p1'||ch||!H.players.find(p=>p.id===H.chooser)?.on)){turn(nextP());log('sys','Na rade je '+nm(H.chooser)+'.')}
  else return;sync()}
-const CP=2,react={},ROUNDS=[5,6,8,10],PTS=[5,3,2],bonus=ms=>ms<60000?3:ms<120000?2:ms<180000?1:0;
+const CP=2,react={},ROUNDS=[1,3,5,6,8,10],PTS=[5,3,2],bonus=ms=>ms<60000?3:ms<120000?2:ms<180000?1:0;
 /* kolo končí, keď uhádli všetci pripojení */
 const podReset=()=>{H.chooser=null;H.phase='pwait';H.pod=null;H.round++};
 const even=()=>{if(H.teams&&H.total%2)H.total++}; /* každý tím vyberá rovnako často */
@@ -296,11 +340,11 @@ async function relayDial(){const K=await rkeys(code),id=rnd(),bye=await K.seal({
 
 /* ---------- miestnosť ---------- */
 let up=()=>{};
-function accept(c){let id=null;const bye=()=>{if(id&&conns[id]===c){delete conns[id];const p=H.players.find(p=>p.id===id);p.on=false;if(H.game==='pod')podCheck();else maybeEnd();sync()}};
+function accept(c){let id=null;const bye=()=>{if(id&&conns[id]===c){delete conns[id];const p=H.players.find(p=>p.id===id);p.on=false;if(H.game!=='hk')podCheck();else maybeEnd();sync()}};
  c.on('data',m=>{if(!m||typeof m!=='object'||!H)return;if(!id){if(m.t!=='hi'||typeof m.token!=='string'||!/^[0-9a-f]{24}$/.test(m.token))return;if(!H.tokens[m.token]&&H.players.length>=12)return send(c,{t:'full'});id=join(m.token,m.name,m.a,m.c);const old=conns[id];conns[id]=c;old?.close();send(c,{t:'you',id});sync();hello(c)}
   else if(conns[id]===c){if(m.t==='idx'||m.t==='rec')wire(c,m,id);else handle(id,m)}});c.on('close',bye);c.on('error',bye);c.on('iceStateChanged',s=>{if(s==='failed'||s==='closed')bye()})}
 function open(name,saved){host=true;left=false;code=saved?.code||Array.from(crypto.getRandomValues(new Uint8Array(5)),b=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b%31]).join('');let ok=false;
- up=()=>{if(ok)return;ok=true;clearTimeout(tm);H={players:[],tokens:{},msgs:[],next:1,phase:'pick',chooser:null,round:0,last:null,gr:1,total:+$('#rounds').value||6,got:[],ans:null,t0:0,cat:'',hint:'',hints:0,teams:$('#mode').value==='1',gid:rnd(),used:[],game:$('#gtype').value,pod:null,...saved?.H};even();if(saved)H.players.forEach(p=>p.on=false);me=join(token,name,LOOK.a,LOOK.c);if(H.game==='pod'){if(!saved){H.teams=false;podReset()}}else H.chooser??=me;enter();sync()};
+ up=()=>{if(ok)return;ok=true;clearTimeout(tm);H={players:[],tokens:{},msgs:[],next:1,phase:'pick',chooser:null,round:0,last:null,gr:1,total:+$('#rounds').value||6,got:[],ans:null,t0:0,cat:'',hint:'',hints:0,teams:$('#mode').value==='1',gid:rnd(),used:[],game:$('#gtype').value,pod:null,...saved?.H};even();if(saved)H.players.forEach(p=>p.on=false);me=join(token,name,LOOK.a,LOOK.c);if(H.game!=='hk'){if(!saved){H.teams=false;podReset()}}else H.chooser??=me;enter();sync()};
  const tm=setTimeout(()=>{if(!ok){left=true;fail('Miestnosť sa nepodarilo vytvoriť. Skontroluj internet a skús znova.')}},20000);
  const start=()=>{if(left)return;const P=peer=new Peer(PRE+code,OPT);let dead=false;P.on('open',()=>up());P.on('connection',accept);
   P.on('disconnected',()=>{if(!P.destroyed)setTimeout(()=>{try{P.reconnect()}catch{}},1500)});
@@ -331,7 +375,7 @@ function onState(){if(!me||!S)return;
  if(secret&&(!mine()||S.phase!=='ask'||secret.round!==S.round)&&!(mine()&&S.phase==='pick'&&secret.round===S.round)){secret=null;ses.set('secret',null)}
  const chip=p=>{const e=el(p.id===me?'button':'span',{className:'chip '+(p.id===S.chooser&&S.phase!=='end'?'ch ':'')+(p.on?'':'off')},av(p),`${p.name}${p.id===me?' (ty)':''}: ${p.score}${S.phase==='ask'&&S.got.some(g=>g.id===p.id)?' ✓':''}`);if(p.id===me){e.onclick=profile;e.title='Zmeniť avatara'}return e};
  $('#players').replaceChildren(...(S.teams?[0,1].map(t=>el('div',{className:'team t'+t},`${TN[t]} ${tscore(t)}`,...S.players.filter(p=>p.tm===t).map(chip))):S.players.map(chip)));
- if(old&&old.round!==S.round&&S.game==='pod'){clearTimeout(pt);peek=0}
+ if(old&&old.round!==S.round&&S.game!=='hk'){clearTimeout(pt);peek=0}
  if(S.phase!==old?.phase)$('#warn').textContent='';
  status();chat();grid();podUi();
  if(S.last&&S.last.n!==lastN){const first=lastN===null&&S.last.n<S.msgs.at(-1)?.id-3;lastN=S.last.n;if(!first)showLast()}else if(!S.last)lastN??=0;
@@ -343,13 +387,14 @@ let peek=0,pt;const hide=()=>{clearTimeout(pt);if(peek){peek=0;status()}};
 const IMP={id:'X-podvodnik',name:'Si podvodník!',u:'P'};
 function secretBox(c=secret){const e=peek?card(c,'button'):el('button',{className:'card'},el('span',{className:'pic',textContent:'?'}),el('b',{textContent:'Skryté'}));e.onclick=()=>{if(peek)return hide();peek=1;status();pt=setTimeout(hide,2500)};e.setAttribute('aria-label',peek?c.name:'Ukázať moju postavu');return el('div',{id:'secret'},e)}
 addEventListener('blur',hide);document.addEventListener('visibilitychange',hide);
-const take=c=>{if(!mine()||S.phase!=='pick')return;clearTimeout(pt);peek=0;secret={...c,round:S.round,from:S.msgs.at(-1)?.id+1||0};ses.set('secret',secret);act({t:'picked',u:c.u});tab('chat')};
-const was=c=>S.used?.includes(c.id);
+const take=c=>{if(dTurn()){return act({t:'dpick',id:c.id})}if(!mine()||S.phase!=='pick')return;clearTimeout(pt);peek=0;secret={...c,round:S.round,from:S.msgs.at(-1)?.id+1||0};ses.set('secret',secret);act({t:'picked',u:c.u});tab('chat')};
+const dTurn=()=>S.game==='draft'&&S.phase==='draft'&&S.pod.turn===me,picking=()=>mine()&&S.phase==='pick'||dTurn();
+const was=c=>S.game==='draft'?dTurn()&&(Object.values(S.pod.teams).flat().some(x=>x.id===c.id)||(S.pod.u&&c.u!==S.pod.u)):S.used?.includes(c.id);
 function rndPick(){const a=CH.filter(c=>!uni||c.u===uni),f=a.filter(c=>!was(c)),l=f.length?f:a;if(l.length)take(l[crypto.getRandomValues(new Uint32Array(1))[0]%l.length])}
 function status(){const s=$('#status'),c=pl(S.chooser),b=[el('b',{className:'kolo',textContent:S.phase==='end'?'Koniec hry':`Kolo ${S.gr}/${S.total}`})];
  if(S.phase==='end'){b.push(el('span',{textContent:winners()}),el('button',{textContent:'Výsledky',onclick:showLast}),me==='p1'&&el('button',{textContent:'Nová hra',onclick:newGame}));s.replaceChildren(...b.filter(Boolean));$('#text').placeholder='Napíš správu';return}
  const skip=()=>el('button',{textContent:'Preskočiť hráča',onclick:()=>act({t:'skip'})});
- if(S.game==='pod')return podStatus(s,b);
+ if(S.game!=='hk')return podStatus(s,b);
  if(S.phase==='ask'){if(S.cat)b.push(el('span',{className:'info',textContent:'Skupina: '+S.cat}));if(S.hint)b.push(el('span',{className:'hint',textContent:S.hint}))}
  if(S.phase==='pick'){if(mine()){b.push(el('span',{textContent:'Vyberáš ty. Pozor, aby ti nikto nepozeral na obrazovku.'}),el('button',{textContent:'Náhodná a skrytá',onclick:rndPick}))}
   else b.push(el('span',{textContent:`${c.name} vyberá postavu…`}),(!c.on||me==='p1')&&skip())}
@@ -362,11 +407,11 @@ function status(){const s=$('#status'),c=pl(S.chooser),b=[el('b',{className:'kol
 function chat(){const l=$('#log'),end=l.scrollHeight-l.scrollTop-l.clientHeight<80;
  l.replaceChildren(...S.msgs.map(m=>{if(m.kind==='sys')return el('div',{className:'m sys',textContent:m.text});const w=pl(m.by),d=el('div',{className:`m ${m.kind} ${m.by===me?'me':''}`},el('small',{},w&&av(w),(w?.name||'')+(m.kind==='guess'?' tipuje':m.kind==='word'?' hovorí':'')),el('span',{textContent:m.a==='Správne!'&&m.hid?'••••••':m.text}));d.style.setProperty('--c',PAL[w?.c]||PAL[0]);
   if(m.a)d.append(el('br'),el('strong',{textContent:m.a,className:/^(Áno|Spr)/.test(m.a)?'y':m.a==='Nie'?'n':''}));
-  else if(m.kind==='q'&&mine()&&S.phase==='ask'&&m.id>=(secret?.from||0))d.append(el('div',{className:'ans'},...['Áno','Nie','Čiastočne','Neviem'].map(a=>el('button',{textContent:a,onclick:()=>act({t:'ans',id:m.id,a})}))));return d}));
- const n=S.msgs.at(-1)?.id||0;if(end||S.msgs.at(-1)?.by===me)l.scrollTop=1e6;if(n>msgN&&msgN&&$('#game').dataset.tab==='board')$('#tabs [data-t=chat]').textContent='Chat (nové)';msgN=n}
-function grid(){if(!S||!me)return;const g=$('#grid'),y=g.scrollTop,f=norm($('#find').value),pick=mine()&&S.phase==='pick';if(pick&&$('#game').classList.contains('solo'))tab('board');$('#game').classList.toggle('solo',!pick);$('#tip').hidden=S.game==='pod'?!(S.phase==='last'&&S.role?.imp):!can(S,me)||S.phase!=='ask'||S.got.some(g=>g.id===me);if(!pick){g.replaceChildren();return}
+  else if(m.kind==='q'&&(mine()&&S.phase==='ask'&&m.id>=(secret?.from||0)||S.phase==='jask'&&S.pod.q===m.id&&m.by!==me&&S.pod.order.includes(me)))d.append(el('div',{className:'ans'},...['Áno','Nie','Čiastočne','Neviem'].map(a=>el('button',{textContent:a,onclick:()=>act({t:'ans',id:m.id,a})}))));return d}));
+ const n=S.msgs.at(-1)?.id||0;if(end||pin||S.msgs.at(-1)?.by===me)l.scrollTop=1e6;if(n>msgN&&msgN&&$('#game').dataset.tab==='board')$('#tabs [data-t=chat]').textContent='Chat (nové)';msgN=n}
+function grid(){if(!S||!me)return;const g=$('#grid'),y=g.scrollTop,f=norm($('#find').value),pick=picking();if(pick&&$('#game').classList.contains('solo'))tab('board');$('#game').classList.toggle('solo',!pick);$('#tip').hidden=S.game!=='hk'?!(S.phase==='last'&&S.role?.imp||S.phase==='jask'&&S.pod.turn===me):!can(S,me)||S.phase!=='ask'||S.got.some(g=>g.id===me);if(!pick){g.replaceChildren();return}
  mark();
- g.replaceChildren(...CH.filter(c=>(!uni||c.u===uni)&&(!f||c.keys.some(k=>k.includes(f)))).map(c=>{const e=card(c,'button');if(was(c)){e.classList.add('was');e.title='Táto postava už v miestnosti bola';e.setAttribute('aria-disabled','true')}else e.onclick=()=>confirmPick(c);return e}));g.scrollTop=y}
+ g.replaceChildren(...CH.filter(c=>(!uni||c.u===uni)&&(S.game!=='draft'||!S.pod?.u||c.u===S.pod.u)&&(!f||c.keys.some(k=>k.includes(f)))).map(c=>{const e=card(c,'button');if(was(c)){e.classList.add('was');e.title=S.game==='draft'?'Túto postavu už niekto má':'Táto postava už v miestnosti bola';e.setAttribute('aria-disabled','true')}else e.onclick=()=>confirmPick(c);return e}));g.scrollTop=y}
 function show(...k){dlgLast=false;$('#dbody').replaceChildren(...k.filter(Boolean));if(!$('#dlg').open)$('#dlg').showModal()}const shut=()=>$('#dlg').close();
 const no=(t='Zrušiť')=>el('button',{textContent:t,onclick:shut});
 function ask2(q,y,fn){show(el('h2',{textContent:q}),el('button',{className:'red',textContent:y,onclick:()=>{shut();fn()}}),no())}
@@ -407,7 +452,7 @@ function edit(c,v){if(!key)return loginDlg();v??={n:c?.name||'',a:(REC[c?.id]?.x
 /* ---------- nápovedy, profil, rebríček, zvuky a konfety ---------- */
 const hintText=(n,l)=>n.split(' ').map(w=>[...w].map((c,i)=>!/[\p{L}\p{N}]/u.test(c)||(l>1&&!i)||(l>2&&i%2===0)?c:'_').join(' ')).join('   ');
 function profile(){const p=pl(me),push=tm=>act({t:'me',a:LOOK.a,c:LOOK.c,tm});show(el('h2',{textContent:'Tvoj avatar'}),...lookPick(()=>push()),...(S.teams?[el('p',{textContent:S.phase==='ask'?'Tím sa dá zmeniť medzi kolami.':'Tvoj tím: '+TN[p.tm]}),S.phase!=='ask'&&el('button',{className:p.tm?'red':'blue',textContent:'Prejsť k tímu '+TN[1-p.tm],onclick:()=>{shut();push(1-p.tm)}})]:[]),no('Hotovo'))}
-function record(){if(S.phase!=='end'||!S.gid)return;const d=ls.get('hk-lead')||{g:[],p:{}};if(d.g.includes(S.gid))return;const w=winIds(),l=S.players.filter(p=>p.on||p.score);if(l.length<2)return;d.g=[...d.g,S.gid].slice(-50);
+function record(){if(S.phase!=='end'||!S.gid||S.game==='who')return;const d=ls.get('hk-lead')||{g:[],p:{}};if(d.g.includes(S.gid))return;const w=winIds(),l=S.players.filter(p=>p.on||p.score);if(l.length<2)return;d.g=[...d.g,S.gid].slice(-50);
  for(const p of l){const k='n:'+p.name.trim().toLowerCase(),o=d.p[k]||{w:0,g:0,s:0};d.p[k]={n:p.name,a:p.a,c:p.c,w:o.w+(w.includes(p.id)?1:0),g:o.g+1,s:o.s+p.score}}ls.set('hk-lead',d)}
 function board(){const l=Object.values(ls.get('hk-lead')?.p||{}).sort((a,b)=>b.w-a.w||b.s-a.s);show(el('h2',{textContent:'Rebríček výhier'}),l.length?el('div',{className:'lead'},rows(l.map((p,i)=>[i+1,p.n,`${p.w}× výhra`])),el('p',{textContent:'Pri rovnakom počte výhier rozhodujú body zo všetkých hier.'})):el('p',{textContent:'Zatiaľ nie je dohraná žiadna hra.'}),l.length&&el('button',{textContent:'Vymazať rebríček',onclick:()=>ask2('Vymazať rebríček v tomto prehliadači?','Vymazať',()=>{ls.set('hk-lead',{g:ls.get('hk-lead')?.g||[],p:{}});board()})}),no('Zavrieť'))}
 let AC=null,mute=ls.get('hk-mute')===true;const wake=()=>{try{AC??=new AudioContext();AC.resume()}catch{}};addEventListener('pointerdown',wake);addEventListener('keydown',wake);
@@ -417,9 +462,11 @@ function confetti(n){if(matchMedia('(prefers-reduced-motion:reduce)').matches)re
  const p=Array.from({length:n},()=>({x:W/2+(Math.random()-.5)*W*.5,y:Hh*.45,u:(Math.random()-.5)*14,v:-6-Math.random()*12,r:Math.random()*6,s:5+Math.random()*7,c:['#ffd32a','#d92231','#1463c9','#2c7a35','#fffdf5','#7a2fb0'][Math.random()*6|0]}));const t0=performance.now();let t1=t0;
  const f=t=>{const k=Math.min(3,(t-t1)/16.7);t1=t;x.clearRect(0,0,W,Hh);for(const q of p){q.v+=.32*k;q.u*=.99;q.x+=q.u*k;q.y+=q.v*k;q.r+=.15*k;x.save();x.translate(q.x,q.y);x.rotate(q.r);x.fillStyle=q.c;x.fillRect(-q.s/2,-q.s/3,q.s,q.s/1.5);x.restore()}if(t-t0<3500&&c.isConnected)requestAnimationFrame(f);else c.remove()};requestAnimationFrame(f)}
 /* ---------- Podvodník: obrazovka hráča ---------- */
-function podStart(){const u=el('select',{id:'pgrp'},...opts(uni,['','Všetky skupiny']));show(el('h2',{textContent:`Kolo ${S.gr} z ${S.total}`}),el('div',{className:'form'},el('label',{},'Z ktorej skupiny bude postava?',u)),el('button',{className:'red',textContent:'Rozdať postavu',onclick:()=>{uni=u.value;shut();act({t:'pstart',u:u.value})}}),no())}
+function podStart(){const G=S.game,u=el('select',{id:'pgrp'},...opts(uni,['','Všetky skupiny'])),q=el('input',{id:'pq',maxLength:140,placeholder:'Nechaj prázdne a hra vyberie sama'}),z=el('select',{id:'psize'},el('option',{value:3,textContent:'3'}),el('option',{value:5,textContent:'5',selected:true}));
+ show(el('h2',{textContent:`Kolo ${S.gr} z ${S.total}`}),el('div',{className:'form'},G==='who'?el('label',{},'Vlastná otázka',q):el('label',{},G==='draft'?'Z ktorej skupiny sa vyberá?':'Z ktorej skupiny bude postava?',u),G==='draft'&&el('label',{},'Koľko postáv má tím?',z)),el('button',{className:'red',textContent:G==='who'?'Ukázať otázku':G==='draft'?'Začať draft':'Rozdať postavu',onclick:()=>{if(G!=='who')uni=u.value;shut();act({t:'pstart',u:u.value,q:q.value,size:+z.value})}}),no())}
 function podStatus(s,b){const P=S.pod,f=S.phase,boss=me==='p1',t=x=>b.push(el('span',{textContent:x})),bt=(x,fn)=>b.push(el('button',{textContent:x,onclick:fn}));
- if(f==='pwait'){const n=S.players.filter(p=>p.on).length;if(n<3)t(`Podvodník: treba aspoň 3 hráčov, zatiaľ ste ${n}.`);else if(boss){t('Všetci sú pripravení?');bt('Rozdať postavu',podStart)}else t(`Čaká sa, kým ${pl('p1').name} rozdá postavu.`)}
+ if(f==='pwait'){const n=S.players.filter(p=>p.on).length;const min=GAMES[S.game][1],gn=GAMES[S.game][0].replace('?','');if(n<min)t(`${gn}: treba aspoň ${min} hráčov, zatiaľ ste ${n}.`);else if(boss){t(`${gn}: všetci sú pripravení?`);bt(S.game==='who'?'Ďalšia otázka':S.game==='draft'?'Začať draft':'Rozdať postavu',podStart)}else t(`${gn}: čaká sa, kým ${pl('p1').name} spustí kolo.`)}
+ else if(S.game!=='pod')gStatus(b,t,bt,boss);
  else{if(S.cat)b.push(el('span',{className:'info',textContent:'Skupina: '+S.cat}));
   if(!S.role)t('Toto kolo už beží. Zapojíš sa do ďalšieho.');else{b.push(secretBox(S.role.imp?IMP:{id:S.role.cid,name:S.role.name,u:S.role.u}));
    if(f==='words')t(P.turn===me?'Si na rade! Napíš jedno slovo o postave. Ak si podvodník, blafuj.':`Na rade je ${pl(P.turn)?.name}. Klikni na kartu a pozri si, čo máš.`);
@@ -428,8 +475,22 @@ function podStatus(s,b){const P=S.pod,f=S.phase,boss=me==='p1',t=x=>b.push(el('s
   if(boss&&f==='words'&&P.turn!==me)bt('Preskočiť hráča',()=>act({t:'pskip'}));
   if(boss&&f==='vote'&&!P.voted.length)bt('Ešte jedno slovo',()=>act({t:'pmore'}));
   if(boss&&f==='vote'&&P.voted.length)bt('Ukončiť hlasovanie',()=>act({t:'pcount'}))}
- s.replaceChildren(...b.filter(Boolean));$('#text').placeholder=f==='words'&&P.turn===me?'Tvoje jedno slovo':f==='last'&&S.role?.imp?'Meno postavy':'Napíš správu'}
-function podUi(){const d=$('#pod'),P=S.pod,on=S.game==='pod'&&!!P;d.hidden=!on;$('#say .blue').textContent=on&&P.turn===me?'Povedať':'Poslať';if(!on)return;const v=S.phase==='vote'&&!!S.role;
+ s.replaceChildren(...b.filter(Boolean));$('#text').placeholder=f==='words'&&P.turn===me?'Tvoje jedno slovo':f==='last'&&S.role?.imp?'Meno postavy':f==='jask'&&P.turn===me?(P.q?'Čakaj na odpoveď':'Opýtaj sa, napr. Som človek?'):'Napíš správu'}
+function gStatus(b,t,bt,boss){const P=S.pod,f=S.phase,inn=P.order.includes(me);if(S.cat)b.push(el('span',{className:'info',textContent:'Skupina: '+S.cat}));
+ if(!inn)return t('Toto kolo už beží. Zapojíš sa do ďalšieho.');
+ if(f==='gvote'||f==='dvote'){t(P.my?'Máš odhlasované. Hlas môžeš ešte zmeniť.':f==='gvote'?'Hlasuj tajne. Môžeš dať aj sebe.':'Ktorý tím by vyhral? Za svoj hlasovať nemôžeš.');if(boss&&P.voted.length)bt('Ukončiť hlasovanie',()=>act({t:'pcount'}))}
+ if(f==='draft'){const k=(P.teams[me]||[]).length;if(P.turn===me){t(`Si na rade! Vyber postavu ${k+1} z ${P.size}.`);bt('Náhodná',rndPick)}else{t(`Vyberá ${pl(P.turn)?.name}.`);if(boss)bt('Vybrať za neho náhodne',()=>act({t:'pskip'}))}}
+ if(f==='jask'){const dn=P.done.includes(me);t(P.turn===me?(P.q?'Čakaj, kým ti ostatní odpovedia.':'Si na rade! Opýtaj sa na seba alebo napíš meno a stlač Tipnúť.'):P.q?`Odpovedz v chate na otázku, ktorú dal ${pl(P.turn)?.name}.`:`Pýta sa ${pl(P.turn)?.name}.${dn?' Ty už máš uhádnuté.':''}`);if(boss&&P.turn!==me)bt('Preskočiť hráča',()=>act({t:'pskip'}));if(boss)bt('Ukončiť kolo',()=>ask2('Ukončiť kolo a odhaliť všetky postavy?','Ukončiť kolo',()=>act({t:'pend'})))}}
+/* pri Kto som ja sú cudzie postavy skryté, po kliknutí sa na chvíľu ukážu */
+let jp=null,jt;const jHide=()=>{clearTimeout(jt);if(jp){jp=null;podUi()}};addEventListener('blur',jHide);
+const minis=l=>el('div',{className:'minis'},...l.map(c=>{const e=card(byId[c.id]||c);e.title=c.name;return e}));
+function gUi(d,P){const f=S.phase,inn=P.order.includes(me),vote=(f==='gvote'||f==='dvote')&&inn;if(f!=='jask')jp=null;
+ const k=P.order.map(id=>{const p=pl(id),own=id===me,c=P.chars?.[id],open=c&&(jp===id||own),can=vote&&(f==='gvote'||!own)||c&&!own&&inn;const tm=P.teams?.[id];
+  const e=el(can?'button':'div',{className:(P.turn===id?'now ':'')+(P.my===id?'mine':'')},av(p),el('span',{textContent:p.name+(own?' (ty)':'')}),el('small',{textContent:P.done?.includes(id)?'uhádol ✓':P.turn===id?'na rade':vote&&P.voted.includes(id)?'hlasoval ✓':''}),
+   tm&&minis(tm),tm&&el('em',{textContent:tm.map(c=>c.name).join(', ')||'…'}),S.game==='ja'&&(open?minis([c]):null),S.game==='ja'&&el('i',{textContent:open?c.name:own?'Kto som?':'Klikni a pozri'}));
+  if(can){e.onclick=vote?()=>act({t:'vote',to:id}):()=>{clearTimeout(jt);jp=jp===id?null:id;podUi();if(jp)jt=setTimeout(jHide,2500)};if(vote)e.setAttribute('aria-pressed',P.my===id)}return e});
+ d.replaceChildren(...(S.game==='who'?[el('p',{textContent:P.q})]:[]),...k)}
+function podUi(){const d=$('#pod'),P=S.pod,on=S.game!=='hk'&&!!P;d.hidden=!on;$('#say .blue').textContent=S.game==='pod'&&on&&P.turn===me?'Povedať':'Poslať';if(!on)return;d.className=S.game==='draft'?'big':'';if(S.game!=='pod')return gUi(d,P);const v=S.phase==='vote'&&!!S.role;
  d.replaceChildren(...P.order.map(id=>{const p=pl(id),e=el(v&&id!==me?'button':'div',{className:(P.turn===id?'now ':'')+(P.my===id?'mine':'')},av(p),el('span',{textContent:p.name+(id===me?' (ty)':'')}),el('small',{textContent:P.turn===id?'na rade':S.phase==='vote'&&P.voted.includes(id)?'hlasoval ✓':P.imp===id?'podvodník':''}),el('i',{textContent:(P.words[id]||[]).join(', ')||'…'}));if(v&&id!==me){e.onclick=()=>act({t:'vote',to:id});e.setAttribute('aria-pressed',P.my===id)}return e}))}
 /* slovo: len jedno, nesmie prezradiť meno ani sa opakovať */
 function sayWord(x){const k=norm(x),R=S.role,bad=R?.cid?[...(byId[R.cid]?.keys||[]),norm(R.name),...R.name.split(/[\s-]+/).map(norm)].filter(q=>q.length>1):[];
@@ -437,21 +498,29 @@ function sayWord(x){const k=norm(x),R=S.role,bad=R?.cid?[...(byId[R.cid]?.keys||
  $('#warn').textContent=w;if(w)return false;act({t:'word',x});return true}
 /* zvuk a konfety podľa toho, čo sa zmenilo */
 function fx(o){if(!o)return;const n0=o.got.length;
- if(S.last&&S.last.n!==o.last?.n){const g=S.last.got||[];if(S.phase==='end'){play('win');confetti(220)}else if(S.last.pod?g.some(x=>x.id===me):g.length>n0&&g.at(-1).id===me){play('good');confetti(110)}else play(g.length?'ding':'sad')}
+ if(S.last&&S.last.n!==o.last?.n){const g=S.last.got||[];if(S.phase==='end'){play('win');confetti(220)}else if(S.last.pod||S.last.g?g.some(x=>x.id===me)&&S.last.g!=='ja':g.length>n0&&g.at(-1).id===me){play('good');confetti(110)}else play(g.length?'ding':'sad')}
  else if(S.round===o.round&&S.got.length>n0){if(S.got.at(-1).id===me){play('good');confetti(110)}else play('ding')}
  else if(S.phase==='pick'&&mine()&&o.chooser!==me)play('turn');
  else if(S.pod&&S.pod.turn===me&&o.pod?.turn!==me)play('turn');
- else if(S.game==='pod'&&S.phase!==o.phase)play('ding');
+ else if(S.game!=='hk'&&S.phase!==o.phase)play('ding');
+ if(S.game==='ja'&&S.pod&&o.pod?.done&&S.pod.done.length>o.pod.done.length){if(S.pod.done.at(-1)===me){play('good');confetti(110)}else play('ding')}
  if(S.msgs.some(m=>m.by===me&&m.kind==='guess'&&m.a==='Nie'&&o.msgs.some(q=>q.id===m.id&&!q.a)))play('bad')}
 const rank=()=>[...S.players].sort((a,b)=>b.score-a.score);
 const TN=['Červení','Modrí'],tscore=t=>S.players.filter(p=>p.tm===t).reduce((n,p)=>n+p.score,0);
 /* id víťazov; prázdne pri remíze alebo bez bodov */
 function winIds(){if(S.teams){const a=tscore(0),b=tscore(1);return a===b?[]:S.players.filter(p=>p.tm===(a>b?0:1)).map(p=>p.id)}const l=rank();return!l[0].score||l[1]?.score===l[0].score?[]:[l[0].id]}
-function winners(){const l=rank(),w=winIds();if(!l[0].score)return'Nikto nezískal body.';if(S.teams)return w.length?`Vyhrali ${TN[tscore(0)>tscore(1)?0:1]}!`:'Remíza tímov!';
+function winners(){const l=rank(),w=winIds();if(!l[0].score)return'Nikto nezískal body.';if(S.game==='who')return`Najviac hlasov: ${l.filter(p=>p.score===l[0].score).map(p=>p.name).join(' a ')}`;if(S.teams)return w.length?`Vyhrali ${TN[tscore(0)>tscore(1)?0:1]}!`:'Remíza tímov!';
  return!w.length?'Remíza: '+l.filter(p=>p.score===l[0].score).map(p=>p.name).join(' a '):w[0]===me?'Vyhral si!':`Vyhral ${l[0].name}!`}
 const rows=l=>el('ol',{className:'rank'},...l.map(([n,t,p])=>el('li',{className:n===1?'top':''},el('span',{textContent:n?n+'.':''}),el('span',{textContent:t}),el('b',{textContent:p}))));
-function newGame(){const u=el('select',{id:'again'},...ROUNDS.map(n=>el('option',{value:n,textContent:n,selected:n===S.total}))),tm=el('select',{id:'again2'},el('option',{value:'0',textContent:'Každý sám'}),el('option',{value:'1',textContent:'Dva tímy',selected:S.teams})),gt=el('select',{id:'again0'},el('option',{value:'hk',textContent:'Hádaj kto'}),el('option',{value:'pod',textContent:'Podvodník (aspoň 3 hráči)',selected:S.game==='pod'})),ds=()=>tm.disabled=gt.value==='pod';gt.onchange=ds;ds();show(el('h2',{textContent:'Nová hra'}),el('div',{className:'form'},el('label',{},'Typ hry',gt),el('label',{},'Počet kôl',u),el('label',{},'Režim',tm)),el('button',{className:'red',textContent:'Začať',onclick:()=>{shut();act({t:'new',n:+u.value,g:gt.value,tm:gt.value==='hk'&&tm.value==='1'})}}),no())}
-function showLast(){const l=S.last;if(!l)return;const end=S.phase==='end',g=(l.got||[]).filter(x=>pl(x.id)),r=rank();
+function newGame(){const u=el('select',{id:'again'},...ROUNDS.map(n=>el('option',{value:n,textContent:n,selected:n===S.total}))),tm=el('select',{id:'again2'},el('option',{value:'0',textContent:'Každý sám'}),el('option',{value:'1',textContent:'Dva tímy',selected:S.teams})),gt=el('select',{id:'again0'},...Object.entries(GAMES).map(([k,[n,m]])=>el('option',{value:k,textContent:`${n} (aspoň ${m})`,selected:S.game===k}))),ds=()=>tm.disabled=gt.value!=='hk';gt.onchange=ds;ds();show(el('h2',{textContent:'Nová hra'}),el('div',{className:'form'},el('label',{},'Typ hry',gt),el('label',{},'Počet kôl',u),el('label',{},'Režim',tm)),el('button',{className:'red',textContent:'Začať',onclick:()=>{shut();act({t:'new',n:+u.value,g:gt.value,tm:gt.value==='hk'&&tm.value==='1'})}}),no())}
+const hl=v=>`${v} ${v===1?'hlas':v>1&&v<5?'hlasy':'hlasov'}`;
+function lastG(l){const end=S.phase==='end',n=i=>pl(i)?.name||'Niekto',top=l.t?.filter(x=>x[1]===l.t[0][1]).map(x=>n(x[0])).join(' a '),pts=i=>l.got.find(g=>g.id===i)?.pts;
+ const t=l.g==='who'?top:l.g==='draft'?(l.t[0][1]?`Najlepší tím: ${top}`:'Nikto nehlasoval'):l.got.length?(l.got[0].id===me?'Uhádol si prvý!':`${n(l.got[0].id)} uhádol prvý!`):'Nikto neuhádol';
+ const body=l.g==='ja'?el('div',{className:'form'},...Object.entries(l.chars).sort((a,b)=>(pts(b[0])||0)-(pts(a[0])||0)).map(([i,c])=>el('div',{className:'who'},card(byId[c.id]||c),el('span',{},el('b',{textContent:n(i)}),` bol ${c.name}`),el('b',{textContent:pts(i)?`+${pts(i)} b.`:'0 b.'}))))
+  :l.g==='draft'?el('div',{className:'form'},...l.t.map(([i,v])=>el('div',{className:'tm'},el('b',{textContent:`${n(i)}: ${hl(v)}`+(pts(i)?` (+${pts(i)} b.)`:'')}),minis(l.teams[i]),el('small',{textContent:l.teams[i].map(c=>c.name).join(', ')}))))
+  :rows(l.t.filter(x=>x[1]).map(([i,v])=>[1+l.t.filter(y=>y[1]>v).length,n(i),hl(v)]));
+ const rk=rank();show(el('h2',{textContent:t}),l.q&&el('p',{textContent:l.q}),body,end&&S.total>1&&el('h2',{textContent:winners()}),end&&S.total>1&&rows(rk.map(p=>[1+rk.filter(x=>x.score>p.score).length,p.name,S.game==='who'?hl(p.score):p.score+' b.'])),!end&&el('p',{textContent:`Nasleduje kolo ${S.gr} z ${S.total}.`}),end&&me==='p1'&&el('button',{className:'red',textContent:'Nová hra',onclick:newGame}),no(end?'Zavrieť':'Pokračovať'));dlgLast=true}
+function showLast(){const l=S.last;if(!l)return;if(l.g)return lastG(l);const end=S.phase==='end',g=(l.got||[]).filter(x=>pl(x.id)),r=rank();
  const Q=l.pod,qi=Q&&(pl(Q.imp)?.name||'Niekto');
  show(el('h2',{textContent:end?winners():Q?(!Q.caught?(Q.imp===me?'Oklamal si všetkých!':`${qi} vás oklamal!`):Q.steal?`${qi} uhádol postavu!`:'Podvodník odhalený!'):g.length?(g[0].id===me?'Uhádol si prvý!':`${pl(g[0].id).name} uhádol prvý!`):'Nikto neuhádol'}),el('div',{className:end?'mini':''},card(byId[l.cid]||{id:l.cid,name:l.name})),
  Q&&el('p',{textContent:`Podvodník: ${qi}. `+(!Q.caught?'Neodhalili ste ho.':Q.steal?'Odhalili ste ho, no postavu uhádol.':'Odhalili ste ho a postavu neuhádol.')}),
@@ -462,17 +531,18 @@ async function setPhoto(f){const t=target;if(!t||!f)return;try{const p=await shr
 $('#file').onchange=e=>{const f=e.target.files[0];setPhoto(f);e.target.value=''};
 addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])].find(f=>f.type.startsWith('image/'));if(f&&target){e.preventDefault();setPhoto(f)}});
 $('#files').onchange=async e=>{const fs=[...e.target.files];e.target.value='';const bad=[];let n=0;for(const f of fs){const k=norm(f.name.replace(/\.[^.]+$/,'')),c=CH.find(c=>c.keys.includes(k));try{if(!c)throw 0;const p=await shrink(f);await publish(c.id,{p});n++}catch{bad.push(f.name)}}grid();show(el('h2',{textContent:`Pridané fotky: ${n}`}),bad.length&&el('p',{textContent:'Nepriradené: '+bad.slice(0,12).join(', ')}),el('button',{textContent:'Hotovo',onclick:panel}))};
-$$('.adm').forEach(b=>b.onclick=panel);$('#look').append(...lookPick());$('#lead').onclick=board;$('#gtype').onchange=()=>{$('#mode').disabled=$('#gtype').value==='pod'};
+$$('.adm').forEach(b=>b.onclick=panel);$('#look').append(...lookPick());$('#lead').onclick=board;$('#gtype').onchange=()=>{const g=$('#gtype').value;$('#mode').disabled=g!=='hk';$('#rounds').value=g==='draft'?1:g==='who'?10:g==='ja'?3:6};
 const thmUi=()=>{const d=document.documentElement.classList.contains('dark');$$('.thm').forEach(b=>{b.textContent=(d?'☀️':'🌙')+(b.id==='thm2'?(d?' Svetlý':' Tmavý'):'');b.setAttribute('aria-label',d?'Zapnúť svetlý režim':'Zapnúť tmavý režim')})};thmUi();
 $$('.thm').forEach(b=>b.onclick=()=>{ls.set('hk-dark',document.documentElement.classList.toggle('dark'));thmUi()});
 const sndUi=()=>{$('#snd').textContent=mute?'🔇':'🔊';$('#snd').setAttribute('aria-label',mute?'Zapnúť zvuk':'Vypnúť zvuk')};sndUi();$('#snd').onclick=()=>{mute=!mute;ls.set('hk-mute',mute);sndUi();play('ding')};
+let pin=true,logH=0;$('#log').onscroll=()=>{const l=$('#log');if(l.clientHeight!==logH)return;pin=l.scrollHeight-l.scrollTop-l.clientHeight<80};const logRo=new ResizeObserver(()=>{logH=$('#log').clientHeight;if(pin)$('#log').scrollTop=1e6});logRo.observe($('#log'));
 $('#react').append(...RE.map((x,i)=>{const b=el('button',{type:'button',textContent:x,onclick:()=>act({t:'re',i})});b.setAttribute('aria-label','Reakcia '+x);return b}));
 /* odchod z miestnosti na úvodnú stránku */
 function goHome(){left=true;if(host)for(const c of Object.values(conns))send(c,{t:'end'});for(const k of['host','guest','secret','via'])ses.set(k,null);
  setTimeout(()=>{conn?.close?.();setTimeout(()=>location.replace(location.href.split(/[?#]/)[0]),250)},350)}
 $('#home').onclick=()=>left?goHome():ask2(host?'Odísť domov? Miestnosť sa tým skončí pre všetkých.':'Odísť z miestnosti domov?','Odísť',goHome);$('#find').oninput=grid;$('#tools').append(strip('uni',()=>{grid();$('#grid').scrollTop=0}));$('#tip').onclick=()=>{const t=$('#text'),x=t.value.trim();if(!x){t.placeholder='Napíš meno postavy a stlač Tipnúť';t.focus();return}act({t:'guess',x});t.value=''};
 $$('#tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
-$('#say').onsubmit=e=>{e.preventDefault();const t=$('#text'),x=t.value.trim();if(!x)return;if(S.game==='pod'&&S.pod?.turn===me){if(sayWord(x))t.value='';return}act({t:'say',x});t.value=''};
+$('#say').onsubmit=e=>{e.preventDefault();const t=$('#text'),x=t.value.trim();if(!x)return;if(S.phase==='jask'&&S.pod.turn===me&&S.pod.q)return;if(S.game==='pod'&&S.pod?.turn===me){if(sayWord(x))t.value='';return}act({t:'say',x});t.value=''};
 $('#copy').onclick=async()=>{const x=location.protocol.startsWith('http')?location.href.split('#')[0]+'#'+code:code;try{await navigator.clipboard.writeText(x);$('#copy').textContent='Skopírované!'}catch{}setTimeout(()=>$('#copy').textContent='Kód: '+code,1500)};
 const go=()=>{const n=$('#name').value.trim();if(!n){$('#err').textContent='Najprv napíš svoje meno.';$('#name').focus();return}try{localStorage.setItem('hk-name',n)}catch{}$('#err').textContent='Pripájam…';$$('#start button').forEach(b=>b.disabled=true);tries=0;left=false;ses.set('via',null);return n};
 $('#create').onclick=()=>{const n=go();if(n)open(n)};
