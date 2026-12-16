@@ -23,6 +23,7 @@ a.btn{display:grid;place-items:center;font-weight:700;text-decoration:none}
 .box{background:var(--w);border:4px solid var(--ink);border-radius:12px;padding:18px;display:grid;gap:12px}
 .box label{font-weight:700;display:grid;gap:4px}.row{display:flex;gap:8px}.row>input{flex:1}#code{text-transform:uppercase}
 #err{color:var(--rd);font-weight:700}
+.rank{list-style:none;margin:0;padding:0;display:grid;gap:6px;text-align:left}.rank li{display:grid;grid-template-columns:28px 1fr auto;border:3px solid var(--ink);border-radius:8px;padding:6px 12px;background:#fff;font-weight:600}.rank .top{background:var(--y)}dialog .mini .card{width:120px}dialog .mini .card b{font-size:15px}dialog .mini .card .pic{font-size:48px}
 /* game */
 #game{height:100%;height:100dvh;display:grid;grid-template:auto auto minmax(0,1fr)/minmax(0,1fr) 380px;gap:10px;padding:10px;max-width:1500px;margin:auto}
 header{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}header h1{margin-right:auto}
@@ -30,7 +31,7 @@ header{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 1
 #players .ch{background:var(--ink);color:var(--y)}#players .off{opacity:.45;text-decoration:line-through}
 #status{grid-column:1/-1;background:var(--ink);color:#fff;border-radius:10px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-weight:600;font-size:18px}
 #status>span{flex:1 1 200px}#status button{color:var(--ink);font-size:16px}
-#secret{display:flex;gap:12px;align-items:center}#secret .card{width:76px}
+.kolo{color:var(--y)}#secret .card{min-height:0;--c:var(--r)}#secret{display:flex;gap:12px;align-items:center}#secret .card{width:76px}
 #board{background:var(--r);border:4px solid var(--ink);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;box-shadow:inset 0 5px #ef5a66,inset 0 -8px var(--rd)}
 #tools{display:flex;flex-wrap:wrap;gap:6px;padding:14px 12px 8px}#tools input[type=search]{flex:1 1 130px}#tools button{padding:4px 10px}#tools button[aria-pressed=true]{background:var(--ink);color:#fff}
 #grid{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));grid-auto-rows:max-content;align-content:start;gap:10px;padding:6px 12px 18px}
@@ -55,6 +56,7 @@ dialog>div{display:grid;gap:12px}dialog .card{width:210px;margin:auto}dialog .ca
 </style></head><body>
 <main id="lobby"><div><div id="fan"></div><h1>Hádaj kto</h1>
 <form class="box" id="start"><label>Tvoje meno<input id="name" maxlength="16" autocomplete="nickname" required></label>
+<label>Počet kôl<select id="rounds"><option>5</option><option selected>6</option><option>8</option><option>10</option></select></label>
 <button class="red" id="create" type="button">Vytvoriť miestnosť</button>
 <label for="code">Alebo sa pripoj ku kamarátovi</label><div class="row"><input id="code" maxlength="5" placeholder="Kód miestnosti" autocomplete="off"><button class="blue">Pripojiť</button></div>
 <p id="err" role="alert"></p></form></div></main>
@@ -109,8 +111,10 @@ let secret=ses.get('secret'),uni='',judged=new Set();
 const send=(c,m)=>{try{if(c?.open)c.send(m)}catch{}};
 const act=m=>host?handle(me,m):send(conn,m);
 const pl=id=>S.players.find(p=>p.id===id);
-function sync(){const {tokens,...pub}=H;S=JSON.parse(JSON.stringify(pub));ses.set('host',{H,code});for(const c of Object.values(conns))send(c,{t:'state',s:S});onState()}
-function log(kind,text,by=null){H.msgs.push({id:H.next++,kind,text,by,a:null});if(H.msgs.length>150)H.msgs.shift()}
+/* skrytú správu (ešte neposúdenú alebo s odpoveďou) dostane len autor, vyberajúci a kto už uhádol */
+function view(id){const {tokens,ans,...pub}=H,in_=id===H.chooser||H.got.some(g=>g.id===id);return JSON.parse(JSON.stringify({...pub,msgs:H.msgs.filter(m=>!m.hid||in_||m.by===id)}))}
+function sync(){ses.set('host',{H,code});for(const[i,c]of Object.entries(conns))send(c,{t:'state',s:view(i)});S=view(me);onState()}
+function log(kind,text,by=null,hid=false){H.msgs.push({id:H.next++,kind,text,by,a:null,hid,ts:Date.now()});if(H.msgs.length>150)H.msgs.shift()}
 const nm=id=>H.players.find(p=>p.id===id)?.name||'Niekto';
 function join(tok,name){let id=H.tokens[tok];if(id){const p=H.players.find(p=>p.id===id);p.on=true;return id}
  id='p'+H.next++;H.tokens[tok]=id;H.players.push({id,name:String(name||'Hráč').trim().slice(0,16)||'Hráč',on:true,score:0});log('sys',nm(id)+' sa pripája.');return id}
@@ -125,22 +129,27 @@ const hello=c=>{for(const x of own())if(!hidden(x.id))send(c,{t:'ch',name:x.name
 function photos(from,m){if(!okId(m.id)||!okPic(m.p))return;if(!PH[m.id]){keep(m.id,m.p);later()}for(const[i,c]of Object.entries(conns))if(i!==from)send(c,{t:'ph',id:m.id,p:m.p})}
 function handle(id,m){if(!m||typeof m!=='object')return;const ch=id===H.chooser,ask=H.phase==='ask';
  if(m.t==='ph')return photos(id,m);if(m.t==='ch'||m.t==='del'){if(id!==me)chars(m);return relay(id,m.t==='ch'?{t:'ch',name:String(m.name).slice(0,40),u:m.u}:{t:'del',id:m.id})}
- if(m.t==='picked'&&ch&&H.phase==='pick'){H.phase='ask';H.last=null;H.round=H.round;log('sys',nm(id)+' má vybranú postavu. Pýtajte sa!')}
- else if(m.t==='say'){const x=String(m.x||'').trim().slice(0,200);if(!x)return;log(ask&&!ch?'q':'msg',x,id)}
- else if(m.t==='guess'&&ask&&!ch)log('guess',String(m.x||'').slice(0,50),id);
+ if(m.t==='picked'&&ch&&H.phase==='pick'){H.phase='ask';H.last=null;H.got=[];H.ans=null;H.t0=Date.now();log('sys',nm(id)+' má vybranú postavu. Pýtajte sa!')}
+ else if(m.t==='say'){const x=String(m.x||'').trim().slice(0,200);if(!x)return;const done=ask&&H.got.some(g=>g.id===id);log(ask&&!ch&&!done?'q':'msg',x,id,ask&&!ch)}
+ else if(m.t==='guess'&&ask&&!ch&&!H.got.some(g=>g.id===id))log('guess',String(m.x||'').slice(0,50),id,true);
+ else if(m.t==='pass'&&ch&&ask){const q=H.msgs.find(q=>q.id===m.id&&q.kind==='q');if(!q?.hid||q.a)return;q.hid=false}
+ else if(m.t==='new'&&id==='p1'&&H.phase==='end'){H.players.forEach(p=>p.score=0);H.gr=1;H.total=ROUNDS.includes(m.n)?m.n:H.total;H.last=null;H.got=[];turn(nextP());log('sys','Nová hra! Začína '+nm(H.chooser)+'.')}
  else if(m.t==='ans'&&ch&&ask){const q=H.msgs.find(q=>q.id===m.id&&q.kind==='q');if(!q||!['Áno','Nie','Čiastočne','Neviem'].includes(m.a))return;q.a=m.a}
- else if(m.t==='verdict'&&ch&&ask){const q=H.msgs.find(q=>q.id===m.id&&(q.kind==='guess'||q.kind==='q'));if(!q||q.a)return;q.a=m.ok?'Správne!':'Nie';if(m.ok)finish(q.by,m)}
- else if(m.t==='reveal'&&ch&&ask)finish(null,m);
- else if(m.t==='skip'&&(id==='p1'||!H.players.find(p=>p.id===H.chooser)?.on)){turn(nextP());log('sys','Na rade je '+nm(H.chooser)+'.')}
+ else if(m.t==='verdict'&&ch&&ask){const q=H.msgs.find(q=>q.id===m.id&&(q.kind==='guess'||q.kind==='q'));if(!q||q.a)return;if(!m.ok){q.a='Nie';q.hid=false}else if(okId(m.cid)&&!H.got.some(g=>g.id===q.by)){q.a='Správne!';H.ans={cid:m.cid,name:m.name};const n=H.got.length,pts=(PTS[n]||1)+bonus(q.ts-H.t0);H.got.push({id:q.by,pts});H.players.find(p=>p.id===q.by).score+=pts;log('sys',`${nm(q.by)} uhádol ako ${n+1}. (+${pts} b.)`);maybeEnd()}else return}
+ else if(m.t==='reveal'&&ch&&ask)finish(m);
+ else if(m.t==='skip'&&H.phase!=='end'&&(id==='p1'||ch||!H.players.find(p=>p.id===H.chooser)?.on)){turn(nextP());log('sys','Na rade je '+nm(H.chooser)+'.')}
  else return;sync()}
-function finish(win,m){if(!okId(m.cid))return;const name=String(m.name).slice(0,40);H.last={n:H.next++,cid:m.cid,name,win,by:H.chooser};
- if(win){H.players.find(p=>p.id===win).score++;log('sys',`${nm(win)} uhádol postavu ${name}! Teraz vyberá ${nm(win)}.`);turn(win)}
- else{log('sys',`Nikto neuhádol, bol to ${name}.`);turn(nextP());log('sys','Na rade je '+nm(H.chooser)+'.')}}
+const ROUNDS=[5,6,8,10],PTS=[5,3,2],bonus=ms=>ms<60000?3:ms<120000?2:ms<180000?1:0;
+/* kolo končí, keď uhádli všetci pripojení */
+function maybeEnd(){if(H.phase==='ask'&&H.got.length&&H.ans&&H.players.every(p=>!p.on||p.id===H.chooser||H.got.some(g=>g.id===p.id)))finish(H.ans)}
+function finish(m){if(!okId(m.cid))return;const name=String(m.name).slice(0,40);H.msgs.forEach(q=>q.hid=false);H.last={n:H.next++,cid:m.cid,name,got:H.got};
+ const w=H.players.find(p=>p.id===H.got[0]?.id);H.got=[];H.ans=null;log('sys',`Koniec kola ${H.gr}, bol to ${name}.`);
+ if(H.gr>=H.total){H.phase='end';H.round++;log('sys','Koniec hry!')}else{H.gr++;turn(w?.on?w.id:nextP());log('sys',`Kolo ${H.gr} z ${H.total}: vyberá ${nm(H.chooser)}.`)}}
 function fail(t){$('#err').textContent=t;$$('#start button').forEach(b=>b.disabled=false);peer?.destroy();peer=null}
 function open(name,saved){host=true;code=saved?.code||Array.from(crypto.getRandomValues(new Uint8Array(5)),b=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b%31]).join('');
  const P=peer=new Peer(PRE+code,OPT);let up=false;
- P.on('open',()=>{if(up)return;up=true;tries=0;if(!H){H=saved?.H||{players:[],tokens:{},msgs:[],next:1,phase:'pick',chooser:null,round:0,last:null};if(saved)H.players.forEach(p=>p.on=false);me=join(token,name);H.chooser??=me;enter()}sync()});
- P.on('connection',c=>{let id=null;const bye=()=>{if(id&&conns[id]===c){delete conns[id];const p=H.players.find(p=>p.id===id);p.on=false;sync()}};
+ P.on('open',()=>{if(up)return;up=true;tries=0;if(!H){H={players:[],tokens:{},msgs:[],next:1,phase:'pick',chooser:null,round:0,last:null,gr:1,total:+$('#rounds').value||6,got:[],ans:null,t0:0,...saved?.H};if(saved)H.players.forEach(p=>p.on=false);me=join(token,name);H.chooser??=me;enter()}sync()});
+ P.on('connection',c=>{let id=null;const bye=()=>{if(id&&conns[id]===c){delete conns[id];const p=H.players.find(p=>p.id===id);p.on=false;maybeEnd();sync()}};
   c.on('data',m=>{if(!m||typeof m!=='object')return;if(!id){if(m.t!=='hi'||typeof m.token!=='string'||!/^[0-9a-f]{24}$/.test(m.token))return;if(!H.tokens[m.token]&&H.players.length>=12)return send(c,{t:'full'});id=join(m.token,m.name);const old=conns[id];conns[id]=c;old?.close();send(c,{t:'you',id});sync();hello(c)}
    else if(conns[id]===c)handle(id,m)});c.on('close',bye);c.on('error',bye);c.on('iceStateChanged',s=>{if(s==='failed'||s==='closed')bye()})});
  P.on('disconnected',()=>{if(!P.destroyed)setTimeout(()=>{try{P.reconnect()}catch{}},1500)});
@@ -164,25 +173,33 @@ function tab(t){$('#game').dataset.tab=t;$$('#tabs button').forEach(b=>b.setAttr
 const mine=()=>S&&S.chooser===me;let lastN=null,msgN=0,dlgLast=false;
 function onState(){if(!me||!S)return;
  if(secret&&(!mine()||S.phase!=='ask'||secret.round!==S.round)&&!(mine()&&S.phase==='pick'&&secret.round===S.round)){secret=null;ses.set('secret',null)}
- $('#players').replaceChildren(...S.players.map(p=>el('span',{textContent:`${p.name}${p.id===me?' (ty)':''}: ${p.score}`,className:(p.id===S.chooser?'ch ':'')+(p.on?'':'off')})));
+ $('#players').replaceChildren(...S.players.map(p=>el('span',{textContent:`${p.name}${p.id===me?' (ty)':''}: ${p.score}${S.phase==='ask'&&S.got.some(g=>g.id===p.id)?' ✓':''}`,className:(p.id===S.chooser?'ch ':'')+(p.on?'':'off')})));
  status();chat();grid();
  if(S.last&&S.last.n!==lastN){const first=lastN===null&&S.last.n<S.msgs.at(-1)?.id-3;lastN=S.last.n;if(!first)showLast()}else if(!S.last)lastN??=0;
- if(mine()&&S.phase==='ask'&&secret)for(const q of S.msgs){if(q.a||judged.has(q.id)||!(q.kind==='guess'||q.kind==='q')||q.id<(secret.from||0))continue;const t=norm(q.text),s=norm(q.text.replace(/^\s*(je|nie je|si|tipujem|myslím,? že)\s*(to|je to)?\s+/i,''));const ok=[t,s].some(hit);if(ok||q.kind==='guess'){judged.add(q.id);if(ok)reveal({t:'verdict',id:q.id,ok:true});else setTimeout(()=>act({t:'verdict',id:q.id,ok:false}),0);if(ok)break}}}
+ if(mine()&&S.phase==='ask'&&secret)for(const q of S.msgs){if(q.a||judged.has(q.id)||!(q.kind==='guess'||q.kind==='q')||q.id<(secret.from||0))continue;const t=norm(q.text),s=norm(q.text.replace(/^\s*(je|nie je|si|tipujem|myslím,? že)\s*(to|je to)?\s+/i,''));const ok=[t,s].some(hit);if(ok||q.kind==='guess'){judged.add(q.id);if(ok)reveal({t:'verdict',id:q.id,ok:true});else setTimeout(()=>act({t:'verdict',id:q.id,ok:false}),0)}else if(q.hid){judged.add(q.id);setTimeout(()=>act({t:'pass',id:q.id}),0)}}}
 function reveal(m){const s=secret;flush();if(PH[s.id])act({t:'ph',id:s.id,p:PH[s.id]});setTimeout(()=>act({...m,cid:s.id,name:s.name}),0)}
-function status(){const s=$('#status'),c=pl(S.chooser),b=[];
+/* tajná karta je vždy skrytá, po kliknutí sa ukáže na 2,5 sekundy */
+let peek=0,pt;const hide=()=>{clearTimeout(pt);if(peek){peek=0;status()}};
+function secretBox(){const e=peek?card(secret,'button'):el('button',{className:'card'},el('span',{className:'pic',textContent:'?'}),el('b',{textContent:'Skryté'}));e.onclick=()=>{if(peek)return hide();peek=1;status();pt=setTimeout(hide,2500)};e.setAttribute('aria-label',peek?secret.name:'Ukázať moju postavu');return el('div',{id:'secret'},e)}
+addEventListener('blur',hide);document.addEventListener('visibilitychange',hide);
+const take=c=>{if(!mine()||S.phase!=='pick')return;clearTimeout(pt);peek=0;secret={...c,round:S.round,fresh:!!c.fresh,from:S.msgs.at(-1)?.id+1||0};ses.set('secret',secret);act({t:'picked'});tab('chat')};
+function rndPick(){const l=CH.filter(c=>!uni||c.u===uni);if(l.length)take(l[crypto.getRandomValues(new Uint32Array(1))[0]%l.length])}
+function status(){const s=$('#status'),c=pl(S.chooser),b=[el('b',{className:'kolo',textContent:S.phase==='end'?'Koniec hry':`Kolo ${S.gr}/${S.total}`})];
+ if(S.phase==='end'){b.push(el('span',{textContent:winners()}),el('button',{textContent:'Výsledky',onclick:showLast}),me==='p1'&&el('button',{textContent:'Nová hra',onclick:newGame}));s.replaceChildren(...b.filter(Boolean));$('#text').placeholder='Napíš správu';return}
  const skip=()=>el('button',{textContent:'Preskočiť hráča',onclick:()=>act({t:'skip'})});
- if(S.phase==='pick'){if(mine()){b.push(el('span',{textContent:'Vyberáš ty. Klikni na postavu, ostatní ju neuvidia.'}))}
+ if(S.phase==='pick'){if(mine()){b.push(el('span',{textContent:'Vyberáš ty. Pozor, aby ti nikto nepozeral na obrazovku.'}),el('button',{textContent:'Náhodná a skrytá',onclick:rndPick}))}
   else b.push(el('span',{textContent:`${c.name} vyberá postavu…`}),(!c.on||me==='p1')&&skip())}
- else if(mine()){if(secret){b.push(el('div',{id:'secret'},card(secret)),el('span',{textContent:`Tvoja postava: ${secret.name}. Odpovedaj na otázky v chate.`}),el('button',{textContent:'Vzdali sa, odhaliť',onclick:()=>ask2('Odhaliť postavu všetkým?','Odhaliť',()=>reveal({t:'reveal'}))}))}else b.push(el('span',{textContent:'Výber sa stratil po obnovení stránky.'}),skip())}
+ else if(mine()){if(secret){b.push(secretBox(),el('span',{textContent:'Klikni na kartu a na chvíľu uvidíš svoju postavu. Odpovedaj v chate.'}),el('button',{textContent:'Ukončiť kolo',onclick:()=>ask2('Ukončiť kolo a odhaliť postavu všetkým?','Ukončiť kolo',()=>reveal({t:'reveal'}))}))}else b.push(el('span',{textContent:'Výber sa stratil po obnovení stránky.'}),skip())}
+ else if(S.got.some(g=>g.id===me))b.push(el('span',{textContent:`Uhádol si, +${S.got.find(g=>g.id===me).pts} b.! Čaká sa na ostatných, nič neprezraď.`}),(!c.on||me==='p1')&&skip());
  else b.push(el('span',{textContent:`Hádaj, koho má ${c.name}! Pýtaj sa v chate. Keď vieš, napíš meno a stlač Tipnúť.`}),(!c.on||me==='p1')&&skip());
  s.replaceChildren(...b.filter(Boolean));
  $('#text').placeholder=S.phase==='ask'&&!mine()?'Opýtaj sa, napr. Vie lietať?':'Napíš správu'}
 function chat(){const l=$('#log'),end=l.scrollHeight-l.scrollTop-l.clientHeight<80;
- l.replaceChildren(...S.msgs.map(m=>{if(m.kind==='sys')return el('div',{className:'m sys',textContent:m.text});const d=el('div',{className:`m ${m.kind} ${m.by===me?'me':''}`},el('small',{textContent:(pl(m.by)?.name||'')+(m.kind==='guess'?' tipuje':'')}),el('span',{textContent:m.text}));
+ l.replaceChildren(...S.msgs.map(m=>{if(m.kind==='sys')return el('div',{className:'m sys',textContent:m.text});const d=el('div',{className:`m ${m.kind} ${m.by===me?'me':''}`},el('small',{textContent:(pl(m.by)?.name||'')+(m.kind==='guess'?' tipuje':'')}),el('span',{textContent:m.a==='Správne!'&&m.hid?'••••••':m.text}));
   if(m.a)d.append(el('br'),el('strong',{textContent:m.a,className:/^(Áno|Spr)/.test(m.a)?'y':m.a==='Nie'?'n':''}));
   else if(m.kind==='q'&&mine()&&S.phase==='ask'&&m.id>=(secret?.from||0))d.append(el('div',{className:'ans'},...['Áno','Nie','Čiastočne','Neviem'].map(a=>el('button',{textContent:a,onclick:()=>act({t:'ans',id:m.id,a})}))));return d}));
  const n=S.msgs.at(-1)?.id||0;if(end||S.msgs.at(-1)?.by===me)l.scrollTop=1e6;if(n>msgN&&msgN&&$('#game').dataset.tab==='board')$('#tabs [data-t=chat]').textContent='Chat (nové)';msgN=n}
-function grid(){if(!S||!me)return;const g=$('#grid'),y=g.scrollTop,f=norm($('#find').value),pick=mine()&&S.phase==='pick';if(pick&&$('#game').classList.contains('solo'))tab('board');$('#game').classList.toggle('solo',!pick);$('#tip').hidden=mine()||S.phase!=='ask';if(!pick){g.replaceChildren();return}
+function grid(){if(!S||!me)return;const g=$('#grid'),y=g.scrollTop,f=norm($('#find').value),pick=mine()&&S.phase==='pick';if(pick&&$('#game').classList.contains('solo'))tab('board');$('#game').classList.toggle('solo',!pick);$('#tip').hidden=mine()||S.phase!=='ask'||S.got.some(g=>g.id===me);if(!pick){g.replaceChildren();return}
  $$('#tools [data-u]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.u===uni));
  g.replaceChildren(...CH.filter(c=>(!uni||c.u===uni)&&(!f||c.keys.some(k=>k.includes(f)))).map(c=>{const e=card(c,'button');e.onclick=()=>confirmPick(c);return e}));g.scrollTop=y}
 function show(...k){dlgLast=false;$('#dbody').replaceChildren(...k.filter(Boolean));if(!$('#dlg').open)$('#dlg').showModal()}const shut=()=>$('#dlg').close();
@@ -198,14 +215,21 @@ function photoBtn(c,again){target={c,again};const er=el('p',{textContent:'Skopí
 function wizard(skip=new Set()){const all=CH.filter(c=>!uni||c.u===uni),l=all.filter(c=>!PH[c.id]),c=l.find(c=>!skip.has(c.id));
  if(!c)return show(el('h2',{textContent:l.length?'To je všetko':'Všetky postavy majú fotku'}),l.length&&el('p',{textContent:'Bez fotky zostáva: '+l.length}),no('Hotovo'));
  show(el('h2',{textContent:c.name}),el('p',{textContent:`S fotkou ${all.length-l.length} z ${all.length}`}),...photoBtn(c,()=>wizard(skip)),el('button',{textContent:'Preskočiť',onclick:()=>{skip.add(c.id);wizard(skip)}}),no('Skončiť'))}
-function confirmPick(c){show(card(c),el('button',{className:'red',textContent:'Vybrať túto postavu',onclick:()=>{shut();if(!mine()||S.phase!=='pick')return;secret={...c,round:S.round,fresh:!!c.fresh,from:S.msgs.at(-1)?.id+1||0};ses.set('secret',secret);act({t:'picked'});tab('chat')}}),...photoBtn(c,confirmPick),rm(c),no())}
+function confirmPick(c){show(card(c),el('button',{className:'red',textContent:'Vybrať túto postavu',onclick:()=>{shut();take(c)}}),...photoBtn(c,confirmPick),rm(c),no())}
 const canPick=()=>mine()&&S.phase==='pick';
 function addDlg(){const i=el('input',{id:'cname',maxLength:40,placeholder:'Napr. Homelander',required:true}),u=el('select',{id:'cuni'},el('option',{value:'M',textContent:'Marvel'}),el('option',{value:'D',textContent:'DC'}),el('option',{value:'A',textContent:'Anime'}),el('option',{value:'X',textContent:'Iné'})),er=el('p');er.setAttribute('role','alert');
  const f=el('form',{className:'box',style:'border:0;padding:0;text-align:left',onsubmit(e){e.preventDefault();const k=norm(i.value);if(!k){er.textContent='Napíš meno postavy.';return}if(CH.some(c=>c.keys.includes(k))){er.textContent='Táto postava už v hre je.';return}const c=addChar(i.value,u.value);if(!c){er.textContent='Postavu sa nepodarilo pridať.';return}if(canPick())c.fresh=true;share({t:'ch',name:c.name,u:c.u});grid();canPick()?confirmPick(c):added(c)}},el('label',{},'Meno postavy',i),el('label',{},'Odkiaľ je',u),er,el('button',{className:'red',textContent:'Uložiť postavu'}));
  show(el('h2',{textContent:'Pridať postavu'}),f,no());i.focus()}
 const rm=c=>c.own&&el('button',{textContent:'Odstrániť postavu',onclick:()=>ask2(`Odstrániť postavu ${c.name}?`,'Odstrániť',()=>{delChar(c.id);share({t:'del',id:c.id});grid()})});
 function added(c){show(card(c),el('p',{textContent:'Postava je v hre. Uvidíš ju, keď budeš vyberať.'}),...photoBtn(c,added),no('Hotovo'))}
-function showLast(){const l=S.last;if(!l)return;const w=l.win&&pl(l.win);show(el('h2',{textContent:w?(w.id===me?'Uhádol si to!':`${w.name} uhádol!`):'Nikto neuhádol'}),card(byId[l.cid]||{id:l.cid,name:l.name}),el('p',{textContent:S.chooser===me?'Teraz vyberáš postavu ty.':`Teraz vyberá ${pl(S.chooser).name}.`}),no('Pokračovať'));dlgLast=true}
+const rank=()=>[...S.players].sort((a,b)=>b.score-a.score);
+function winners(){const l=rank(),w=l.filter(p=>p.score===l[0].score);return!l[0].score?'Nikto nezískal body.':w.length>1?'Remíza: '+w.map(p=>p.name).join(' a '):w[0].id===me?'Vyhral si!':`Vyhral ${w[0].name}!`}
+const rows=l=>el('ol',{className:'rank'},...l.map(([n,t,p])=>el('li',{className:n===1?'top':''},el('span',{textContent:n+'.'}),el('span',{textContent:t}),el('b',{textContent:p}))));
+function newGame(){const u=el('select',{id:'again'},...ROUNDS.map(n=>el('option',{value:n,textContent:n,selected:n===S.total})));show(el('h2',{textContent:'Nová hra'}),el('label',{},'Počet kôl ',u),el('button',{className:'red',textContent:'Začať',onclick:()=>{shut();act({t:'new',n:+u.value})}}),no())}
+function showLast(){const l=S.last;if(!l)return;const end=S.phase==='end',g=(l.got||[]).filter(x=>pl(x.id)),r=rank();
+ show(el('h2',{textContent:end?winners():g.length?(g[0].id===me?'Uhádol si prvý!':`${pl(g[0].id).name} uhádol prvý!`):'Nikto neuhádol'}),el('div',{className:end?'mini':''},card(byId[l.cid]||{id:l.cid,name:l.name})),
+ end?rows(r.map(p=>[1+r.filter(x=>x.score>p.score).length,p.name,p.score+' b.'])):g.length&&rows(g.map((x,i)=>[i+1,pl(x.id).name,`+${x.pts} b.`])),
+ !end&&el('p',{textContent:`Kolo ${S.gr} z ${S.total}: `+(S.chooser===me?'vyberáš ty.':`vyberá ${pl(S.chooser).name}.`)}),end&&me==='p1'&&el('button',{className:'red',textContent:'Nová hra',onclick:newGame}),no(end?'Zavrieť':'Pokračovať'));dlgLast=true}
 async function setPhoto(f){const t=target;if(!t||!f)return;try{const p=await shrink(f);keep(t.c.id,p);if(mine())t.c.fresh=true;share({t:'ph',id:t.c.id,p});grid();t.again(t.c)}catch{show(el('h2',{textContent:'Túto fotku sa nepodarilo otvoriť'}),el('p',{textContent:'Skús JPG alebo PNG.'}),no('Zavrieť'))}}
 $('#file').onchange=e=>{const f=e.target.files[0];setPhoto(f);e.target.value=''};
 addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])].find(f=>f.type.startsWith('image/'));if(f&&target){e.preventDefault();setPhoto(f)}});
