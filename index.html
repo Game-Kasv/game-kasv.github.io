@@ -50,7 +50,7 @@ header{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 1
 #tabs{display:none}
 dialog{border:4px solid var(--ink);border-radius:14px;background:var(--w);color:var(--ink);width:min(92vw,400px);padding:20px;text-align:center}dialog::backdrop{background:#15131acc}
 dialog>div{display:grid;gap:12px}dialog .card{width:210px;margin:auto}dialog .card b{font-size:22px}dialog .card .pic{font-size:88px}
-@media(max-width:820px){#game{grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr);gap:7px;padding:8px}header h1{font-size:22px}header button{padding:4px 8px}header{gap:8px}#status{font-size:16px;padding:8px 10px}
+@media(max-width:820px){#game{grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr);gap:7px;padding:8px}header h1{display:none}#home{margin-right:auto}header button{padding:4px 8px}header{gap:8px}#status{font-size:16px;padding:8px 10px}
 #players{order:3;width:100%}#tools{flex-wrap:nowrap;overflow-x:auto}#tools>*{flex:none!important}#tools input[type=search]{width:135px}#tabs{display:flex;gap:8px}#tabs button{flex:1}#tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
 #board,#chat{grid-area:3/1}#game[data-tab=board] #chat,#game[data-tab=chat] #board{display:none}#grid{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}}
 #game.solo #board,#game.solo #tabs{display:none!important}#game.solo #chat{display:flex!important;grid-column:1/-1;width:min(100%,760px);justify-self:center}
@@ -61,7 +61,7 @@ dialog>div{display:grid;gap:12px}dialog .card{width:210px;margin:auto}dialog .ca
 <button class="red" id="create" type="button">Vytvoriť miestnosť</button>
 <label for="code">Alebo sa pripoj ku kamarátovi</label><div class="row"><input id="code" maxlength="5" placeholder="Kód miestnosti" autocomplete="off"><button class="blue">Pripojiť</button></div>
 <p id="err" role="alert"></p></form><button type="button" class="adm">Admin</button></div></main>
-<main id="game" data-tab="board" hidden><header><h1>Hádaj kto</h1><div id="players"></div><button class="adm">Admin</button><button id="copy"></button></header>
+<main id="game" data-tab="board" hidden><header><button id="home">Domov</button><h1>Hádaj kto</h1><div id="players"></div><button class="adm">Admin</button><button id="copy"></button></header>
 <section id="status" aria-live="polite"></section>
 <section id="board"><div id="tools"><input type="search" id="find" placeholder="Hľadať postavu" aria-label="Hľadať postavu"><button data-u="">Všetci</button><button data-u="M">Marvel</button><button data-u="D">DC</button><button data-u="A">Anime</button><button data-u="X">Iné</button></div><div id="grid"></div></section>
 <section id="chat"><div id="log"></div><form id="say"><input id="text" maxlength="200" autocomplete="off" aria-label="Správa"><button class="blue">Poslať</button><button class="red" type="button" id="tip" hidden>Tipnúť</button></form></section>
@@ -221,7 +221,7 @@ function dial(name,via=ses.get('via')===1){let got=false,dead=false,P=null,c0=nu
  const tm=setTimeout(()=>got||again(),via?16000:6000);
  const use=c=>{if(dead)return c.close();c0=conn=c;const hi=()=>send(c,{t:'hi',token,name});c.open?hi():c.on('open',hi);
   c.on('data',m=>{if(!m||dead)return;if(m.t==='you'){got=true;clearTimeout(tm);tries=0;ses.set('via',via?1:null);const first=!me;me=m.id;ses.set('guest',{code,name});if(first)enter();hello(c)}
-   else if(m.t==='state'){S=m.s;onState()}else if(m.t==='idx'||m.t==='rec')wire(c,m);else if(m.t==='full'){left=true;fail('Miestnosť je plná.')}});
+   else if(m.t==='state'){S=m.s;onState()}else if(m.t==='idx'||m.t==='rec')wire(c,m);else if(m.t==='end'){left=true;ses.set('guest',null);$('#tip').hidden=true;note('Hostiteľ ukončil miestnosť. Klikni na Domov.')}else if(m.t==='full'){left=true;fail('Miestnosť je plná.')}});
   c.on('close',again);c.on('iceStateChanged',s=>{if(s==='failed')again()})};
  if(via)return void relayDial().then(use,again);
  try{P=peer=new Peer(OPT);P.on('open',()=>use(P.connect(PRE+code,{reliable:true})));P.on('error',e=>{if(!got||e.type==='peer-unavailable')again()})}catch{again()}}
@@ -305,7 +305,11 @@ async function setPhoto(f){const t=target;if(!t||!f)return;try{const p=await shr
 $('#file').onchange=e=>{const f=e.target.files[0];setPhoto(f);e.target.value=''};
 addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])].find(f=>f.type.startsWith('image/'));if(f&&target){e.preventDefault();setPhoto(f)}});
 $('#files').onchange=async e=>{const fs=[...e.target.files];e.target.value='';const bad=[];let n=0;for(const f of fs){const k=norm(f.name.replace(/\.[^.]+$/,'')),c=CH.find(c=>c.keys.includes(k));try{if(!c)throw 0;const p=await shrink(f);await publish(c.id,{p});n++}catch{bad.push(f.name)}}grid();show(el('h2',{textContent:`Pridané fotky: ${n}`}),bad.length&&el('p',{textContent:'Nepriradené: '+bad.slice(0,12).join(', ')}),el('button',{textContent:'Hotovo',onclick:panel}))};
-$$('.adm').forEach(b=>b.onclick=panel);$('#find').oninput=grid;$$('#tools [data-u]').forEach(b=>b.onclick=()=>{uni=b.dataset.u;grid()});$('#tip').onclick=()=>{const t=$('#text'),x=t.value.trim();if(!x){t.placeholder='Napíš meno postavy a stlač Tipnúť';t.focus();return}act({t:'guess',x});t.value=''};
+$$('.adm').forEach(b=>b.onclick=panel);
+/* odchod z miestnosti na úvodnú stránku */
+function goHome(){left=true;if(host)for(const c of Object.values(conns))send(c,{t:'end'});for(const k of['host','guest','secret','via'])ses.set(k,null);
+ setTimeout(()=>{conn?.close?.();setTimeout(()=>location.replace(location.href.split(/[?#]/)[0]),250)},350)}
+$('#home').onclick=()=>left?goHome():ask2(host?'Odísť domov? Miestnosť sa tým skončí pre všetkých.':'Odísť z miestnosti domov?','Odísť',goHome);$('#find').oninput=grid;$$('#tools [data-u]').forEach(b=>b.onclick=()=>{uni=b.dataset.u;grid()});$('#tip').onclick=()=>{const t=$('#text'),x=t.value.trim();if(!x){t.placeholder='Napíš meno postavy a stlač Tipnúť';t.focus();return}act({t:'guess',x});t.value=''};
 $$('#tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 $('#say').onsubmit=e=>{e.preventDefault();const t=$('#text'),x=t.value.trim();if(!x)return;act({t:'say',x});t.value=''};
 $('#copy').onclick=async()=>{const x=location.protocol.startsWith('http')?location.href.split('#')[0]+'#'+code:code;try{await navigator.clipboard.writeText(x);$('#copy').textContent='Skopírované!'}catch{}setTimeout(()=>$('#copy').textContent='Kód: '+code,1500)};
