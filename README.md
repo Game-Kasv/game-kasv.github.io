@@ -4,6 +4,6 @@ Online hra pre 2 až 12 hráčov s postavami z Marvelu, DC a anime. Jeden hráč
 
 Hra: https://patriksporikpolytechnicka-rgb.github.io/hadaj-kto/
 
-Celá hra je v súbore `index.html`. Hráči sa spájajú priamo medzi sebou cez [PeerJS](https://peerjs.com) (licencia MIT), hostiteľ musí mať hru otvorenú.
+Celá hra je v súbore `index.html`. Hráči sa spájajú priamo cez [PeerJS](https://peerjs.com) (licencia MIT). Keď to sieť nedovolí, správy idú šifrovane cez verejné MQTT servery HiveMQ a EMQX. Hostiteľ musí mať hru otvorenú.
 
 Neoficiálny fanúšikovský projekt, nie je spojený s Marvelom, DC ani tvorcami anime.

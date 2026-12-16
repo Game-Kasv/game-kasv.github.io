@@ -129,7 +129,7 @@ function card(c,tag='div'){const h=[...c.id].reduce((a,x)=>a*31+x.charCodeAt(0)>
 
 /* ---------- stav a sieť ---------- */
 const PRE='hadajkto-sk-v1-',OPT=window.PEER_OPTS||{};
-let S=null,me=null,peer=null,conn=null,host=false,code='',token=ses.get('token')||rnd(),H=null,conns={},tries=0,left=false;ses.set('token',token);
+let S=null,me=null,peer=null,relays=[],conn=null,host=false,code='',token=ses.get('token')||rnd(),H=null,conns={},tries=0,left=false;ses.set('token',token);
 let secret=ses.get('secret'),uni='',judged=new Set();
 const send=(c,m)=>{try{if(c?.open)c.send(m)}catch{}};
 const act=m=>host?handle(me,m):send(conn,m);
@@ -146,7 +146,7 @@ function nextP(){const a=H.players,i=a.findIndex(p=>p.id===H.chooser);for(let k=
 const relay=(from,m)=>{for(const[i,c]of Object.entries(conns))if(i!==from)send(c,m)};
 /* hráči si vymenia zoznam verzií a pošlú si len to, čo druhému chýba */
 const hello=async c=>{await ready;send(c,{t:'idx',m:Object.fromEntries(Object.entries(REC).map(([i,r])=>[i,r.x.v]))})};
-async function wire(c,m,from){if(m.t==='idx'){await ready;for(const[i,r]of Object.entries(REC))if(!(m.m?.[i]>=r.x.v))send(c,{t:'rec',b:r.b,s:r.s})}else if(await apply(m.b,m.s)&&host)relay(from,{t:'rec',b:m.b,s:m.s})}
+async function wire(c,m,from){if(m.t==='idx'){await ready;for(const[i,r]of Object.entries(REC))if(!(m.m?.[i]>=r.x.v)){if(!c.open)return;send(c,{t:'rec',b:r.b,s:r.s});if(c.relay)await new Promise(k=>setTimeout(k,250))}}else if(await apply(m.b,m.s)&&host)relay(from,{t:'rec',b:m.b,s:m.s})}
 function handle(id,m){if(!m||typeof m!=='object')return;const ch=id===H.chooser,ask=H.phase==='ask';
  if(m.t==='picked'&&ch&&H.phase==='pick'){H.phase='ask';H.last=null;H.got=[];H.ans=null;H.t0=Date.now();log('sys',nm(id)+' má vybranú postavu. Pýtajte sa!')}
  else if(m.t==='say'){const x=String(m.x||'').trim().slice(0,200);if(!x)return;const done=ask&&H.got.some(g=>g.id===id);log(ask&&!ch&&!done?'q':'msg',x,id,ask&&!ch)}
@@ -164,23 +164,67 @@ function maybeEnd(){if(H.phase==='ask'&&H.got.length&&H.ans&&H.players.every(p=>
 function finish(m){if(!okId(m.cid))return;const name=String(m.name).slice(0,40);H.msgs.forEach(q=>q.hid=false);H.last={n:H.next++,cid:m.cid,name,got:H.got};
  const w=H.players.find(p=>p.id===H.got[0]?.id);H.got=[];H.ans=null;log('sys',`Koniec kola ${H.gr}, bol to ${name}.`);
  if(H.gr>=H.total){H.phase='end';H.round++;log('sys','Koniec hry!')}else{H.gr++;turn(w?.on?w.id:nextP());log('sys',`Kolo ${H.gr} z ${H.total}: vyberá ${nm(H.chooser)}.`)}}
-function fail(t){$('#err').textContent=t;$$('#start button').forEach(b=>b.disabled=false);peer?.destroy();peer=null}
-function open(name,saved){host=true;code=saved?.code||Array.from(crypto.getRandomValues(new Uint8Array(5)),b=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b%31]).join('');
- const P=peer=new Peer(PRE+code,OPT);let up=false;
- P.on('open',()=>{if(up)return;up=true;tries=0;if(!H){H={players:[],tokens:{},msgs:[],next:1,phase:'pick',chooser:null,round:0,last:null,gr:1,total:+$('#rounds').value||6,got:[],ans:null,t0:0,...saved?.H};if(saved)H.players.forEach(p=>p.on=false);me=join(token,name);H.chooser??=me;enter()}sync()});
- P.on('connection',c=>{let id=null;const bye=()=>{if(id&&conns[id]===c){delete conns[id];const p=H.players.find(p=>p.id===id);p.on=false;maybeEnd();sync()}};
-  c.on('data',m=>{if(!m||typeof m!=='object')return;if(!id){if(m.t!=='hi'||typeof m.token!=='string'||!/^[0-9a-f]{24}$/.test(m.token))return;if(!H.tokens[m.token]&&H.players.length>=12)return send(c,{t:'full'});id=join(m.token,m.name);const old=conns[id];conns[id]=c;old?.close();send(c,{t:'you',id});sync();hello(c)}
-   else if(conns[id]===c){if(m.t==='idx'||m.t==='rec')wire(c,m,id);else handle(id,m)}});c.on('close',bye);c.on('error',bye);c.on('iceStateChanged',s=>{if(s==='failed'||s==='closed')bye()})});
- P.on('disconnected',()=>{if(!P.destroyed)setTimeout(()=>{try{P.reconnect()}catch{}},1500)});
- P.on('error',e=>{if(up)return;if(e.type==='unavailable-id'&&tries++<12){P.destroy();setTimeout(()=>open(name,saved),saved?2500:50)}else fail('Miestnosť sa nepodarilo vytvoriť. Skontroluj internet a skús znova.')})}
-function dial(name){const P=peer=new Peer(OPT);let got=false,dead=false;
- const again=()=>{if(dead)return;dead=true;clearTimeout(tm);P.destroy();if(left)return;if(me&&tries++<15){note('Spojenie vypadlo, pripájam znova…');setTimeout(()=>dial(name),2000)}else if(me)note('Miestnosť už nie je dostupná. Obnov stránku a pripoj sa znova.');else fail('Miestnosť s týmto kódom sa nenašla. Hostiteľ musí mať hru otvorenú.')};
- const tm=setTimeout(()=>got||again(),15000);
- P.on('open',()=>{const c=conn=P.connect(PRE+code,{reliable:true});c.on('open',()=>send(c,{t:'hi',token,name}));
-  c.on('data',m=>{if(!m)return;if(m.t==='you'){got=true;tries=0;const first=!me;me=m.id;ses.set('guest',{code,name});if(first)enter();hello(c)}
+function fail(t){$('#err').textContent=t;$$('#start button').forEach(b=>b.disabled=false);peer?.destroy();peer=null;relays.forEach(r=>r.close());relays=[]}
+/* ---------- náhradná cesta: MQTT cez WebSocket, keď sieť nepustí priame spojenie ---------- */
+const RELAYS=window.RELAYS||['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'];
+const cat=(...a)=>{const o=new Uint8Array(a.reduce((n,x)=>n+x.length,0));let i=0;for(const x of a){o.set(x,i);i+=x.length}return o};
+const str=x=>{const b=typeof x==='string'?enc(x):x;return cat([b.length>>8,b.length&255],b)};
+const pkt=(h,...b)=>{const d=cat(...b),l=[];let n=d.length;do{let x=n&127;n>>=7;l.push(n?x|128:x)}while(n);return cat([h],l,d)};
+function mqtt(url,topic,will,cb){let w,buf=new Uint8Array(0),tm,done=false;const end=()=>{if(done)return;done=true;clearInterval(tm);try{w.close()}catch{}cb.close?.()};
+ const put=p=>{if(w.readyState===1)w.send(p)};
+ try{w=new WebSocket(url,'mqtt')}catch{setTimeout(end,0);return{pub(){},close:end}}
+ w.binaryType='arraybuffer';w.onclose=w.onerror=end;
+ w.onopen=()=>put(pkt(0x10,str('MQTT'),[4,will?6:2,0,120],str('hk'+rnd().slice(0,18)),...(will?[str(will.t),str(will.b)]:[])));
+ w.onmessage=e=>{buf=cat(buf,new Uint8Array(e.data));for(;;){let n=0,i=1,k=1;for(;;){if(i>=buf.length)return;const x=buf[i++];n+=(x&127)*k;k*=128;if(!(x&128))break;if(i>4)return end()}if(buf.length<i+n)return;const h=buf[0],d=buf.slice(i,i+n);buf=buf.slice(i+n);
+  if(h>>4===2){if(d[1])return end();put(pkt(0x82,[0,1],str(topic),[0]))}else if(h>>4===9){tm=setInterval(()=>put(new Uint8Array([0xC0,0])),30000);cb.open()}else if(h>>4===3){const t=d[0]<<8|d[1];cb.msg(d.slice(2+t+(h&6?2:0)))}}};
+ return{pub:(t,b)=>put(pkt(0x30,str(t),b)),close:end}}
+/* správy cez náhradnú cestu sú šifrované kľúčom z kódu miestnosti */
+async function rkeys(code){const C=crypto.subtle,b=new Uint8Array(await C.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc('hadajkto-relay-1'),iterations:100000},await C.importKey('raw',enc(code),'PBKDF2',false,['deriveBits']),384));
+ const k=await C.importKey('raw',b.slice(0,32),'AES-GCM',false,['encrypt','decrypt']);
+ return{t:'hadajkto/'+[...b.slice(32)].map(x=>x.toString(16).padStart(2,'0')).join(''),async seal(o){const iv=crypto.getRandomValues(new Uint8Array(12));return cat(iv,new Uint8Array(await C.encrypt({name:'AES-GCM',iv},k,enc(JSON.stringify(o)))))},async open(b){try{return JSON.parse(new TextDecoder().decode(await C.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12))))}catch{return null}}}}
+const chain=()=>{let p=Promise.resolve();return f=>p=p.then(f).catch(()=>{})};
+/* spojenie s rovnakým rozhraním ako PeerJS */
+function virt(put){const h={};let out=1,inn=0,last=Date.now();const c={open:true,relay:true,on(e,f){(h[e]??=[]).push(f)},emit(e,x){h[e]?.forEach(f=>f(x))},send(m){put({k:'d',q:out++,m})},
+ recv(x){last=Date.now();if(x.k==='d'){if(x.q<=inn)return;if(x.q!==inn+1)return c.close();inn=x.q;c.emit('data',x.m)}else if(x.k==='ping')put({k:'pong'});else if(x.k==='bye'||x.k==='rst')c.close()},
+ close(){if(!c.open)return;put({k:'bye'});c.open=false;clearInterval(t);c.emit('close')}};
+ const t=setInterval(()=>Date.now()-last>90000?c.close():put({k:'ping'}),10000);return c}
+async function relayHost(url,K,i=0){const g={},tx=chain(),rx=chain();let m;
+ const to=(id,x)=>{const o=structuredClone(x);tx(async()=>m.pub(K.t+'/'+id,await K.seal(o)))};
+ m=mqtt(url,K.t+'/h',null,{open:()=>up(),msg:b=>rx(async()=>{const x=await K.open(b);if(!x||!/^[0-9a-f]{24}$/.test(x.g))return;
+   if(x.k==='syn'){if(!g[x.g]){if(Object.keys(g).length>40)return;const c=g[x.g]=virt(y=>to(x.g,y));accept(c);c.on('close',()=>delete g[x.g])}to(x.g,{k:'ack'})}
+   else if(g[x.g])g[x.g].recv(x);else if(x.k!=='bye'&&x.k!=='rst')to(x.g,{k:'rst'})}),
+  close(){for(const c of Object.values(g))c.close();if(host&&code&&!left&&relays.includes(m)){relays[i]=null;setTimeout(()=>relayHost(url,K,i),3000)}}});relays[i]=m}
+async function relayDial(){const K=await rkeys(code),id=rnd(),bye=await K.seal({g:id,k:'bye'});return new Promise((ok,no)=>{let c=null,n=RELAYS.length;const ms=[],tm=setTimeout(()=>{if(!c){ms.forEach(m=>m.close());no()}},12000);
+ RELAYS.forEach((url,i)=>{const tx=chain(),rx=chain();let syn;const put=x=>{const o=structuredClone({...x,g:id});tx(async()=>m.pub(K.t+'/h',await K.seal(o)))};
+  const m=ms[i]=mqtt(url,K.t+'/'+id,{t:K.t+'/h',b:bye},{open(){put({k:'syn'});syn=setInterval(()=>c?clearInterval(syn):put({k:'syn'}),2500)},
+   msg:b=>rx(async()=>{const x=await K.open(b);if(!x)return;if(!c&&x.k==='ack'){clearTimeout(tm);c=virt(put);c.m=m;c.on('close',()=>setTimeout(()=>m.close(),500));ms.forEach(o=>o!==m&&o.close());ok(c)}else if(c?.m===m)c.recv(x)}),
+   close(){clearInterval(syn);if(c?.m===m)c.close();else if(!--n&&!c){clearTimeout(tm);no()}}})})})}
+
+/* ---------- miestnosť ---------- */
+let up=()=>{};
+function accept(c){let id=null;const bye=()=>{if(id&&conns[id]===c){delete conns[id];const p=H.players.find(p=>p.id===id);p.on=false;maybeEnd();sync()}};
+ c.on('data',m=>{if(!m||typeof m!=='object'||!H)return;if(!id){if(m.t!=='hi'||typeof m.token!=='string'||!/^[0-9a-f]{24}$/.test(m.token))return;if(!H.tokens[m.token]&&H.players.length>=12)return send(c,{t:'full'});id=join(m.token,m.name);const old=conns[id];conns[id]=c;old?.close();send(c,{t:'you',id});sync();hello(c)}
+  else if(conns[id]===c){if(m.t==='idx'||m.t==='rec')wire(c,m,id);else handle(id,m)}});c.on('close',bye);c.on('error',bye);c.on('iceStateChanged',s=>{if(s==='failed'||s==='closed')bye()})}
+function open(name,saved){host=true;left=false;code=saved?.code||Array.from(crypto.getRandomValues(new Uint8Array(5)),b=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b%31]).join('');let ok=false;
+ up=()=>{if(ok)return;ok=true;clearTimeout(tm);H={players:[],tokens:{},msgs:[],next:1,phase:'pick',chooser:null,round:0,last:null,gr:1,total:+$('#rounds').value||6,got:[],ans:null,t0:0,...saved?.H};if(saved)H.players.forEach(p=>p.on=false);me=join(token,name);H.chooser??=me;enter();sync()};
+ const tm=setTimeout(()=>{if(!ok){left=true;fail('Miestnosť sa nepodarilo vytvoriť. Skontroluj internet a skús znova.')}},20000);
+ const start=()=>{if(left)return;const P=peer=new Peer(PRE+code,OPT);let dead=false;P.on('open',()=>up());P.on('connection',accept);
+  P.on('disconnected',()=>{if(!P.destroyed)setTimeout(()=>{try{P.reconnect()}catch{}},1500)});
+  P.on('error',e=>{if(dead||!['unavailable-id','network','server-error','socket-error','socket-closed'].includes(e.type)||P.open)return;dead=true;P.destroy();setTimeout(start,3000)})};
+ try{start()}catch{}
+ if(crypto.subtle)rkeys(code).then(K=>RELAYS.forEach((u,i)=>relayHost(u,K,i)))}
+/* najprv priamo, potom cez náhradnú cestu */
+function dial(name,via=ses.get('via')===1){let got=false,dead=false,P=null,c0=null;
+ const again=()=>{if(dead)return;dead=true;clearTimeout(tm);P?.destroy();if(c0?.open&&via)c0.close();if(left)return;
+  if(!got&&!via&&crypto.subtle){(me?note:t=>$('#err').textContent=t)('Priame spojenie nejde, skúšam náhradnú cestu…');return dial(name,true)}
+  if(me&&tries++<40){note('Spojenie vypadlo, pripájam znova…');setTimeout(()=>dial(name,got&&via),2000)}else if(me)note('Miestnosť už nie je dostupná. Obnov stránku a pripoj sa znova.');else if(ses.get('via')===1&&!tries++){ses.set('via',null);dial(name,false)}else fail('Miestnosť s týmto kódom sa nenašla. Skontroluj kód a či má hostiteľ hru otvorenú.')};
+ const tm=setTimeout(()=>got||again(),via?16000:6000);
+ const use=c=>{if(dead)return c.close();c0=conn=c;const hi=()=>send(c,{t:'hi',token,name});c.open?hi():c.on('open',hi);
+  c.on('data',m=>{if(!m||dead)return;if(m.t==='you'){got=true;clearTimeout(tm);tries=0;ses.set('via',via?1:null);const first=!me;me=m.id;ses.set('guest',{code,name});if(first)enter();hello(c)}
    else if(m.t==='state'){S=m.s;onState()}else if(m.t==='idx'||m.t==='rec')wire(c,m);else if(m.t==='full'){left=true;fail('Miestnosť je plná.')}});
-  c.on('close',again);c.on('iceStateChanged',s=>{if(s==='failed')again()})});
- P.on('error',e=>{if(!got||e.type==='peer-unavailable')again()})}
+  c.on('close',again);c.on('iceStateChanged',s=>{if(s==='failed')again()})};
+ if(via)return void relayDial().then(use,again);
+ try{P=peer=new Peer(OPT);P.on('open',()=>use(P.connect(PRE+code,{reliable:true})));P.on('error',e=>{if(!got||e.type==='peer-unavailable')again()})}catch{again()}}
 let lt;const later=()=>{clearTimeout(lt);lt=setTimeout(()=>{grid();if($('#dlg').open&&dlgLast)showLast()},200)};
 
 /* ---------- obrazovka ---------- */
@@ -265,7 +309,7 @@ $$('.adm').forEach(b=>b.onclick=panel);$('#find').oninput=grid;$$('#tools [data-
 $$('#tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 $('#say').onsubmit=e=>{e.preventDefault();const t=$('#text'),x=t.value.trim();if(!x)return;act({t:'say',x});t.value=''};
 $('#copy').onclick=async()=>{const x=location.protocol.startsWith('http')?location.href.split('#')[0]+'#'+code:code;try{await navigator.clipboard.writeText(x);$('#copy').textContent='Skopírované!'}catch{}setTimeout(()=>$('#copy').textContent='Kód: '+code,1500)};
-const go=()=>{const n=$('#name').value.trim();if(!n){$('#err').textContent='Najprv napíš svoje meno.';$('#name').focus();return}try{localStorage.setItem('hk-name',n)}catch{}$('#err').textContent='Pripájam…';$$('#start button').forEach(b=>b.disabled=true);tries=0;left=false;return n};
+const go=()=>{const n=$('#name').value.trim();if(!n){$('#err').textContent='Najprv napíš svoje meno.';$('#name').focus();return}try{localStorage.setItem('hk-name',n)}catch{}$('#err').textContent='Pripájam…';$$('#start button').forEach(b=>b.disabled=true);tries=0;left=false;ses.set('via',null);return n};
 $('#create').onclick=()=>{const n=go();if(n)open(n)};
 $('#start').onsubmit=e=>{e.preventDefault();const c=$('#code').value.trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(c)){$('#err').textContent='Zadaj päťmiestny kód miestnosti.';return}const n=go();if(n){code=c;host=false;dial(n)}};
 rebuild();$('#fan').append(...['M-spiderman','D-joker','D-batman'].map(i=>card(byId[i])));
