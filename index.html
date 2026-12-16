@@ -191,7 +191,7 @@ const act=m=>host?handle(me,m):send(conn,m);
 const pl=id=>S.players.find(p=>p.id===id);
 /* skrytú správu (ešte neposúdenú alebo s odpoveďou) dostane len autor, vyberajúci a kto už uhádol */
 function view(id){const {tokens,ans,pod:P,...pub}=H;if(P){pub.pod={order:P.order,turn:H.phase==='words'?P.order[P.i]:null,words:P.words,voted:Object.keys(P.votes),my:P.votes[id]||null,imp:H.phase==='last'?P.imp:null};pub.role=P.imp===id?{imp:true}:P.order.includes(id)?{cid:P.c.id,name:P.c.name,u:P.c.u}:null}
- const in_=id===H.chooser||H.got.some(g=>g.id===id);return JSON.parse(JSON.stringify({...pub,msgs:H.msgs.filter(m=>!m.hid||in_||m.by===id)}))}
+ const in_=id===H.chooser||H.got.some(g=>g.id===id);return JSON.parse(JSON.stringify({...pub,players:H.players.map(({imps,...p})=>p),msgs:H.msgs.filter(m=>!m.hid||in_||m.by===id)}))}
 function sync(){ses.set('host',{H,code});for(const[i,c]of Object.entries(conns))send(c,{t:'state',s:view(i)});S=view(me);onState()}
 function log(kind,text,by=null,hid=false){H.msgs.push({id:H.next++,kind,text,by,a:null,hid,ts:Date.now()});if(H.msgs.length>150)H.msgs.shift()}
 const nm=id=>H.players.find(p=>p.id===id)?.name||'Niekto';
@@ -223,9 +223,12 @@ function podEnd(caught,steal){const P=H.pod,got=[],add=(id,pts)=>{got.push({id,p
  H.last={n:H.next++,cid:P.c.id,name:P.c.name,got,pod:{imp:P.imp,caught,steal}};if(!H.used.includes(P.c.id))H.used.push(P.c.id);
  log('sys',`Podvodník bol ${nm(P.imp)}, postava bola ${P.c.name}.`);H.pod=null;H.cat='';H.round++;
  if(H.gr>=H.total){H.phase='end';log('sys','Koniec hry!')}else{H.gr++;H.phase='pwait'}}
+/* náhodný podvodník; kto ním bol častejšie ako ostatní, má menšiu šancu, nikdy však nulovú */
+function pickImp(ids){const ps=ids.map(i=>H.players.find(p=>p.id===i)),lo=Math.min(...ps.map(p=>p.imps||0)),w=ps.map(p=>1/(1+2*Math.min(3,(p.imps||0)-lo)));
+ let x=crypto.getRandomValues(new Uint32Array(1))[0]/2**32*w.reduce((a,b)=>a+b,0),k=0;while(k<w.length-1&&(x-=w[k])>=0)k++;ps[k].imps=(ps[k].imps||0)+1;return ids[k]}
 function podDo(id,m){const P=H.pod,f=H.phase,boss=id==='p1';
  if(m.t==='pstart'&&boss&&f==='pwait'){const on=H.players.filter(p=>p.on).map(p=>p.id);if(on.length<3)return false;const R=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n;for(let i=on.length-1;i;i--){const j=R(i+1);[on[i],on[j]]=[on[j],on[i]]}
-  let l=CH.filter(c=>!m.u||c.u===m.u);if(!l.length)l=CH;const fr=l.filter(c=>!H.used.includes(c.id));if(fr.length)l=fr;const c=l[R(l.length)];H.pod={order:on,i:0,words:{},votes:{},imp:on[R(on.length)],c:{id:c.id,name:c.name,u:c.u,keys:c.keys}};H.phase='words';H.round++;H.last=null;H.cat=UN[c.u]||'';log('sys',`Kolo ${H.gr}: postava je rozdaná. Začína ${nm(on[0])}.`);return true}
+  let l=CH.filter(c=>!m.u||c.u===m.u);if(!l.length)l=CH;const fr=l.filter(c=>!H.used.includes(c.id));if(fr.length)l=fr;const c=l[R(l.length)];H.pod={order:on,i:0,words:{},votes:{},imp:pickImp(on),c:{id:c.id,name:c.name,u:c.u,keys:c.keys}};H.phase='words';H.round++;H.last=null;H.cat=UN[c.u]||'';log('sys',`Kolo ${H.gr}: postava je rozdaná. Začína ${nm(on[0])}.`);return true}
  if(m.t==='word'&&f==='words'&&P.order[P.i]===id){const x=String(m.x||'').trim().split(/\s+/)[0].slice(0,20);if(!x)return false;(P.words[id]??=[]).push(x);P.i++;log('word',x,id);podCheck();return true}
  if(m.t==='pskip'&&boss&&f==='words'){P.i++;podCheck();return true}
  if(m.t==='pmore'&&boss&&f==='vote'&&!Object.keys(P.votes).length){P.i=0;H.phase='words';log('sys','Ide sa ešte raz, každý povie ďalšie slovo.');podCheck();return true}
