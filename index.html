@@ -34,7 +34,7 @@ header{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 1
 #status>span{flex:1 1 200px}#status button{color:var(--ink);font-size:16px}
 .kolo{color:var(--y)}#secret .card{min-height:0;--c:var(--r)}#secret{display:flex;gap:12px;align-items:center}#secret .card{width:76px}
 #board{background:var(--r);border:4px solid var(--ink);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;box-shadow:inset 0 5px #ef5a66,inset 0 -8px var(--rd)}
-#tools{display:flex;flex-wrap:wrap;gap:6px;padding:14px 12px 8px}#tools input[type=search]{flex:1 1 130px}#tools button{padding:4px 10px}#tools button[aria-pressed=true]{background:var(--ink);color:#fff}
+#tools{display:flex;flex-wrap:wrap;gap:6px;padding:14px 12px 8px}#tools input[type=search]{flex:1 1 130px}.strip{display:flex;gap:6px;align-items:center;flex:1 0 100%;width:100%}.track{display:flex;gap:6px;overflow-x:auto;flex:1;scrollbar-width:none;padding:3px}.track::-webkit-scrollbar{display:none}.track button{flex:none;padding:4px 14px;border-radius:99px;white-space:nowrap}.track button[aria-pressed=true]{background:var(--ink);color:var(--y)}.arr{flex:none;width:44px;padding:0;font-size:24px;line-height:1}@media(hover:none){.arr{display:none}}
 #grid{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));grid-auto-rows:max-content;align-content:start;gap:10px;padding:6px 12px 18px}
 .card{display:block;min-height:max-content;padding:0;border:3px solid var(--ink);border-radius:8px;background:var(--w);overflow:hidden;text-align:center;transition:transform .15s;color:var(--ink)}
 .card .pic{display:grid;place-items:center;aspect-ratio:1;font:400 40px/1 Bangers,Impact,sans-serif;color:#fff;background:var(--c) radial-gradient(#0003 25%,transparent 27%) 0 0/9px 9px;background-size:9px 9px}
@@ -51,7 +51,7 @@ header{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 1
 dialog{border:4px solid var(--ink);border-radius:14px;background:var(--w);color:var(--ink);width:min(92vw,400px);padding:20px;text-align:center}dialog::backdrop{background:#15131acc}
 dialog>div{display:grid;gap:12px}dialog .card{width:210px;margin:auto}dialog .card b{font-size:22px}dialog .card .pic{font-size:88px}
 @media(max-width:820px){#game{grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr);gap:7px;padding:8px}header h1{display:none}#home{margin-right:auto}header button{padding:4px 8px}header{gap:8px}#status{font-size:16px;padding:8px 10px}
-#players{order:3;width:100%}#tools{flex-wrap:nowrap;overflow-x:auto}#tools>*{flex:1 1 0!important}#tabs{display:flex;gap:8px}#tabs button{flex:1}#tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
+#players{order:3;width:100%}#tabs{display:flex;gap:8px}#tabs button{flex:1}#tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
 #board,#chat{grid-area:3/1}#game[data-tab=board] #chat,#game[data-tab=chat] #board{display:none}#grid{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}}
 #game.solo #board,#game.solo #tabs{display:none!important}#game.solo #chat{display:flex!important;grid-column:1/-1;width:min(100%,760px);justify-self:center}
 </style></head><body>
@@ -63,7 +63,7 @@ dialog>div{display:grid;gap:12px}dialog .card{width:210px;margin:auto}dialog .ca
 <p id="err" role="alert"></p></form><button type="button" class="adm">Admin</button><p id="pinfo"></p></div></main>
 <main id="game" data-tab="board" hidden><header><button id="home">Domov</button><h1>Hádaj kto</h1><div id="players"></div><button class="adm">Admin</button><button id="copy"></button></header>
 <section id="status" aria-live="polite"></section>
-<section id="board"><div id="tools"><input type="search" id="find" placeholder="Hľadať postavu" aria-label="Hľadať postavu"><select id="uni" aria-label="Skupina"></select></div><div id="grid"></div></section>
+<section id="board"><div id="tools"><input type="search" id="find" placeholder="Hľadať postavu" aria-label="Hľadať postavu"></div><div id="grid"></div></section>
 <section id="chat"><div id="log"></div><form id="say"><input id="text" maxlength="200" autocomplete="off" aria-label="Správa"><button class="blue">Poslať</button><button class="red" type="button" id="tip" hidden>Tipnúť</button></form></section>
 <nav id="tabs"><button data-t="board">Postavy</button><button data-t="chat">Chat</button></nav></main>
 <dialog id="dlg"><div id="dbody"></div></dialog><input type="file" id="file" accept="image/*" hidden><input type="file" id="files" accept="image/*" multiple hidden>
@@ -270,7 +270,7 @@ function chat(){const l=$('#log'),end=l.scrollHeight-l.scrollTop-l.clientHeight<
   else if(m.kind==='q'&&mine()&&S.phase==='ask'&&m.id>=(secret?.from||0))d.append(el('div',{className:'ans'},...['Áno','Nie','Čiastočne','Neviem'].map(a=>el('button',{textContent:a,onclick:()=>act({t:'ans',id:m.id,a})}))));return d}));
  const n=S.msgs.at(-1)?.id||0;if(end||S.msgs.at(-1)?.by===me)l.scrollTop=1e6;if(n>msgN&&msgN&&$('#game').dataset.tab==='board')$('#tabs [data-t=chat]').textContent='Chat (nové)';msgN=n}
 function grid(){if(!S||!me)return;const g=$('#grid'),y=g.scrollTop,f=norm($('#find').value),pick=mine()&&S.phase==='pick';if(pick&&$('#game').classList.contains('solo'))tab('board');$('#game').classList.toggle('solo',!pick);$('#tip').hidden=mine()||S.phase!=='ask'||S.got.some(g=>g.id===me);if(!pick){g.replaceChildren();return}
- $('#uni').value=uni;
+ mark();
  g.replaceChildren(...CH.filter(c=>(!uni||c.u===uni)&&(!f||c.keys.some(k=>k.includes(f)))).map(c=>{const e=card(c,'button');e.onclick=()=>confirmPick(c);return e}));g.scrollTop=y}
 function show(...k){dlgLast=false;$('#dbody').replaceChildren(...k.filter(Boolean));if(!$('#dlg').open)$('#dlg').showModal()}const shut=()=>$('#dlg').close();
 const no=(t='Zrušiť')=>el('button',{textContent:t,onclick:shut});
@@ -286,14 +286,21 @@ function wizard(skip=new Set()){const al=CH.filter(c=>!uni||c.u===uni),l=al.filt
  if(!c)return show(el('h2',{textContent:l.length?'To je všetko':'Všetky postavy majú fotku'}),l.length&&el('p',{textContent:'Bez fotky zostáva: '+l.length}),el('button',{textContent:'Späť',onclick:panel}));
  show(el('h2',{textContent:c.name}),el('p',{textContent:`S fotkou ${al.length-l.length} z ${al.length}`}),...photoBtn(c,()=>wizard(skip)),el('button',{textContent:'Preskočiť',onclick:()=>{skip.add(c.id);wizard(skip)}}),el('button',{textContent:'Späť',onclick:panel}))}
 function confirmPick(c){show(card(c),el('button',{className:'red',textContent:'Vybrať túto postavu',onclick:()=>{shut();take(c)}}),key&&el('button',{textContent:'Upraviť postavu',onclick:()=>edit(c)}),no())}
+/* posuvný pás skupín */
+const mark=()=>$$('.strip [data-u]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.u===uni));
+function strip(id,fn){const t=el('div',{id,className:'track'},...[['','Všetky'],...Object.entries(UN)].map(([k,n])=>{const b=el('button',{type:'button',textContent:n,onclick(){uni=k;mark();b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});fn()}});b.dataset.u=k;b.setAttribute('aria-pressed',k===uni);return b}));
+ t.setAttribute('role','group');t.setAttribute('aria-label','Skupina');
+ t.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();t.scrollLeft+=e.deltaY}},{passive:false});
+ const go=(d,x,l)=>{const b=el('button',{type:'button',className:'arr',textContent:x,onclick:()=>t.scrollBy({left:d*t.clientWidth*.7,behavior:'smooth'})});b.setAttribute('aria-label',l);return b},L=go(-1,'‹','Posunúť doľava'),R=go(1,'›','Posunúť doprava');
+ const ends=()=>{L.disabled=t.scrollLeft<4;R.disabled=t.scrollLeft+t.clientWidth>t.scrollWidth-4};t.onscroll=ends;const ro=new ResizeObserver(ends);ro.observe(t);return el('div',{className:'strip'},L,t,R)}
 const opts=(v,...x)=>[...x,...Object.entries(UN)].map(([k,t])=>el('option',{value:k,textContent:t,selected:k===v}));
 const alert_=()=>{const p=el('p');p.setAttribute('role','alert');p.style.color='var(--rd)';return p};
 function loginDlg(){const i=el('input',{id:'acode',type:'password',autocomplete:'current-password',required:true}),er=alert_(),b=el('button',{className:'red',textContent:'Prihlásiť'});
  show(el('h2',{textContent:'Admin'}),el('p',{textContent:'Postavy a fotky môže pridávať a upravovať len admin.'}),el('form',{className:'form',async onsubmit(e){e.preventDefault();b.disabled=true;er.textContent='Overujem…';try{await login(i.value);panel()}catch{b.disabled=false;er.textContent=crypto.subtle?'Nesprávny admin kód.':'Prihlásenie funguje len na https stránke.'}}},el('label',{},'Admin kód',i),er,b),no());i.focus()}
-function panel(){if(!key)return loginDlg();const f=el('input',{id:'pfind',type:'search',placeholder:'Hľadať postavu'}),u=el('select',{id:'puni'},...opts(uni,['','Všetky'])),l=el('div',{className:'list'}),h=el('p');f.setAttribute('aria-label','Hľadať postavu');u.setAttribute('aria-label','Skupina');
+function panel(){if(!key)return loginDlg();const f=el('input',{id:'pfind',type:'search',placeholder:'Hľadať postavu'}),u=strip('puni',()=>{draw();grid()}),l=el('div',{className:'list'}),h=el('p');f.setAttribute('aria-label','Hľadať postavu');
  const draw=()=>{const q=norm(f.value),x=CH.filter(c=>(!uni||c.u===uni)&&(!q||c.keys.some(k=>k.includes(q))));h.textContent=`Postavy: ${x.length}, s fotkou: ${x.filter(c=>PH[c.id]).length}`;l.replaceChildren(...x.map(c=>el('button',{onclick:()=>edit(c)},card(c),el('span',{textContent:c.name}),el('small',{textContent:UN[c.u]}))))};
- f.oninput=draw;u.onchange=()=>{uni=u.value;draw();grid()};draw();
- show(el('h2',{textContent:'Správa postáv'}),el('button',{className:'red',textContent:'Pridať postavu',onclick:()=>edit(null)}),el('div',{className:'row'},f,u),h,l,el('button',{textContent:'Dopĺňať fotky postupne',onclick:()=>wizard()}),el('button',{textContent:'Vybrať viac fotiek naraz',onclick:()=>$('#files').click()}),el('p',{textContent:'Pri viacerých fotkách pomenuj súbory podľa postáv, napríklad batman.jpg.'}),el('button',{textContent:'Odhlásiť admina',onclick:()=>{key=null;store('k',o=>o.clear());admUi();shut()}}),no('Zavrieť'))}
+ f.oninput=draw;draw();
+ show(el('h2',{textContent:'Správa postáv'}),el('button',{className:'red',textContent:'Pridať postavu',onclick:()=>edit(null)}),f,u,h,l,el('button',{textContent:'Dopĺňať fotky postupne',onclick:()=>wizard()}),el('button',{textContent:'Vybrať viac fotiek naraz',onclick:()=>$('#files').click()}),el('p',{textContent:'Pri viacerých fotkách pomenuj súbory podľa postáv, napríklad batman.jpg.'}),el('button',{textContent:'Odhlásiť admina',onclick:()=>{key=null;store('k',o=>o.clear());admUi();shut()}}),no('Zavrieť'))}
 function edit(c,v){if(!key)return loginDlg();v??={n:c?.name||'',a:(REC[c?.id]?.x.a||c?.al||[]).join(', '),u:c?.u||'M'};
  const n=el('input',{id:'cname',maxLength:40,required:true,value:v.n}),a=el('input',{id:'cal',maxLength:300,value:v.a,placeholder:'Oddeľ čiarkou'}),u=el('select',{id:'cuni'},...opts(v.u)),er=alert_();
  const f=el('form',{className:'form',async onsubmit(e){e.preventDefault();const nm=n.value.replace(/\s+/g,' ').trim(),k=norm(nm),al=a.value.split(',').map(x=>x.trim().slice(0,40)).filter(norm).slice(0,12);if(!k){er.textContent='Napíš meno postavy.';return}
@@ -318,7 +325,7 @@ $$('.adm').forEach(b=>b.onclick=panel);
 /* odchod z miestnosti na úvodnú stránku */
 function goHome(){left=true;if(host)for(const c of Object.values(conns))send(c,{t:'end'});for(const k of['host','guest','secret','via'])ses.set(k,null);
  setTimeout(()=>{conn?.close?.();setTimeout(()=>location.replace(location.href.split(/[?#]/)[0]),250)},350)}
-$('#home').onclick=()=>left?goHome():ask2(host?'Odísť domov? Miestnosť sa tým skončí pre všetkých.':'Odísť z miestnosti domov?','Odísť',goHome);$('#find').oninput=grid;$('#uni').append(...opts('',['','Všetky skupiny']));$('#uni').onchange=e=>{uni=e.target.value;grid()};$('#tip').onclick=()=>{const t=$('#text'),x=t.value.trim();if(!x){t.placeholder='Napíš meno postavy a stlač Tipnúť';t.focus();return}act({t:'guess',x});t.value=''};
+$('#home').onclick=()=>left?goHome():ask2(host?'Odísť domov? Miestnosť sa tým skončí pre všetkých.':'Odísť z miestnosti domov?','Odísť',goHome);$('#find').oninput=grid;$('#tools').append(strip('uni',()=>{grid();$('#grid').scrollTop=0}));$('#tip').onclick=()=>{const t=$('#text'),x=t.value.trim();if(!x){t.placeholder='Napíš meno postavy a stlač Tipnúť';t.focus();return}act({t:'guess',x});t.value=''};
 $$('#tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 $('#say').onsubmit=e=>{e.preventDefault();const t=$('#text'),x=t.value.trim();if(!x)return;act({t:'say',x});t.value=''};
 $('#copy').onclick=async()=>{const x=location.protocol.startsWith('http')?location.href.split('#')[0]+'#'+code:code;try{await navigator.clipboard.writeText(x);$('#copy').textContent='Skopírované!'}catch{}setTimeout(()=>$('#copy').textContent='Kód: '+code,1500)};
