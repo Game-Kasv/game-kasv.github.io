@@ -1,0 +1,9 @@
+# Hádaj kto
+
+Online hra pre 2 až 12 hráčov s postavami z Marvelu a DC. Jeden hráč si tajne vyberie postavu, ostatní sa pýtajú v chate a tipujú. Kto uhádne, vyberá ďalšiu.
+
+Hra: https://patriksporikpolytechnicka-rgb.github.io/hadaj-kto/
+
+Celá hra je v súbore `index.html`. Hráči sa spájajú priamo medzi sebou cez [PeerJS](https://peerjs.com) (licencia MIT), hostiteľ musí mať hru otvorenú.
+
+Neoficiálny fanúšikovský projekt, nie je spojený s Marvel ani DC.
