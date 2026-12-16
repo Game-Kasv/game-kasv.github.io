@@ -24,6 +24,7 @@ a.btn{display:grid;place-items:center;font-weight:700;text-decoration:none}
 .box label{font-weight:700;display:grid;gap:4px}.row{display:flex;gap:8px}.row>input{flex:1}#code{text-transform:uppercase}
 #err{color:var(--rd);font-weight:700}
 .rank{list-style:none;margin:0;padding:0;display:grid;gap:6px;text-align:left}.rank li{display:grid;grid-template-columns:28px 1fr auto;border:3px solid var(--ink);border-radius:8px;padding:6px 12px;background:#fff;font-weight:600}.rank .top{background:var(--y)}dialog .mini .card{width:120px}dialog .mini .card b{font-size:15px}dialog .mini .card .pic{font-size:48px}
+#lobby .adm{justify-self:center}.list{display:grid;gap:6px;max-height:38vh;overflow-y:auto;text-align:left}.list button{display:grid;grid-template-columns:38px 1fr auto;gap:10px;align-items:center;text-align:left;padding:4px 10px 4px 4px}.list .card{width:38px;height:38px;min-height:0;border-width:2px}.list .card b{display:none}.list .card .pic{font-size:17px}.list small{font-size:13px}.form{display:grid;gap:10px;text-align:left}.form label{font-weight:700;display:grid;gap:4px}
 /* game */
 #game{height:100%;height:100dvh;display:grid;grid-template:auto auto minmax(0,1fr)/minmax(0,1fr) 380px;gap:10px;padding:10px;max-width:1500px;margin:auto}
 header{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}header h1{margin-right:auto}
@@ -59,10 +60,10 @@ dialog>div{display:grid;gap:12px}dialog .card{width:210px;margin:auto}dialog .ca
 <label>Počet kôl<select id="rounds"><option>5</option><option selected>6</option><option>8</option><option>10</option></select></label>
 <button class="red" id="create" type="button">Vytvoriť miestnosť</button>
 <label for="code">Alebo sa pripoj ku kamarátovi</label><div class="row"><input id="code" maxlength="5" placeholder="Kód miestnosti" autocomplete="off"><button class="blue">Pripojiť</button></div>
-<p id="err" role="alert"></p></form></div></main>
-<main id="game" data-tab="board" hidden><header><h1>Hádaj kto</h1><div id="players"></div><button id="add" class="blue">Pridať postavu</button><button id="copy"></button></header>
+<p id="err" role="alert"></p></form><button type="button" class="adm">Admin</button></div></main>
+<main id="game" data-tab="board" hidden><header><h1>Hádaj kto</h1><div id="players"></div><button class="adm">Admin</button><button id="copy"></button></header>
 <section id="status" aria-live="polite"></section>
-<section id="board"><div id="tools"><input type="search" id="find" placeholder="Hľadať postavu" aria-label="Hľadať postavu"><button data-u="">Všetci</button><button data-u="M">Marvel</button><button data-u="D">DC</button><button data-u="A">Anime</button><button data-u="X">Iné</button><button id="bulk">Pridať fotky</button></div><div id="grid"></div></section>
+<section id="board"><div id="tools"><input type="search" id="find" placeholder="Hľadať postavu" aria-label="Hľadať postavu"><button data-u="">Všetci</button><button data-u="M">Marvel</button><button data-u="D">DC</button><button data-u="A">Anime</button><button data-u="X">Iné</button></div><div id="grid"></div></section>
 <section id="chat"><div id="log"></div><form id="say"><input id="text" maxlength="200" autocomplete="off" aria-label="Správa"><button class="blue">Poslať</button><button class="red" type="button" id="tip" hidden>Tipnúť</button></form></section>
 <nav id="tabs"><button data-t="board">Postavy</button><button data-t="chat">Chat</button></nav></main>
 <dialog id="dlg"><div id="dbody"></div></dialog><input type="file" id="file" accept="image/*" hidden><input type="file" id="files" accept="image/*" multiple hidden>
@@ -81,25 +82,47 @@ const A=`Goku|Son Goku|Kakarot;Vegeta;Gohan|Son Gohan;Piccolo;Frieza|Freeza;Cell
 const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)];
 const norm=s=>String(s).normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g,'').replace(/^the/,'');
 const PAL=['#1463c9','#7a2fb0','#0d7d86','#c24a00','#b0185f','#3a4a5e','#2c7a35','#8a3b1c'];
-const mk=(line,u)=>{const a=line.split('|').map(s=>s.trim());return{id:u+'-'+norm(a[0]),name:a[0],u,keys:a.map(norm)}};
+const mk=(line,u)=>{const a=line.split('|').map(s=>s.trim());return{id:u+'-'+norm(a[0]),name:a[0],u,al:a.slice(1),keys:a.map(norm)}};
 const CH=[...M.split(';').map(l=>mk(l,'M')),...D.split(';').map(l=>mk(l,'D')),...A.split(';').map(l=>mk(l,'A'))].sort((a,b)=>a.name.localeCompare(b.name));
-const byId=Object.fromEntries(CH.map(c=>[c.id,c]));
-/* vlastné postavy: uložené v prehliadači a zdieľané s hráčmi v miestnosti */
-const own=()=>CH.filter(c=>c.own),saveOwn=()=>{try{localStorage.setItem('hk-ch',JSON.stringify(own().map(c=>({name:c.name,u:c.u}))))}catch{}};
-function addChar(name,u){name=String(name??'').replace(/\s+/g,' ').trim().slice(0,40);const k=norm(name);if(!k||!['M','D','A','X'].includes(u)||own().length>=300)return null;const old=CH.find(c=>c.keys.includes(k));if(old)return old;
- const c={id:'X-'+k.slice(0,40),name,u,keys:[k],own:true};CH.push(c);CH.sort((a,b)=>a.name.localeCompare(b.name));byId[c.id]=c;saveOwn();return c}
-function delChar(id){const i=CH.findIndex(c=>c.id===id&&c.own);if(i<0)return;CH.splice(i,1);delete byId[id];saveOwn()}
+const BASE=CH.slice(),byId={},REC={};
+/* postavy = základ + úpravy podpísané adminom */
+function rebuild(){const l=BASE.filter(c=>!REC[c.id]);for(const[id,r]of Object.entries(REC))if(!r.x.d)l.push({id,name:r.x.n,u:r.x.u,al:r.x.a,keys:[r.x.n,...r.x.a].map(norm).filter(Boolean)});
+ CH.splice(0,CH.length,...l.sort((a,b)=>a.name.localeCompare(b.name)));for(const k in byId)delete byId[k];for(const c of CH)byId[c.id]=c}
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.filter(x=>x!=null&&x!==false));return e};
 const ses={get(k){try{return JSON.parse(sessionStorage.getItem(k))}catch{return null}},set(k,v){try{v==null?sessionStorage.removeItem(k):sessionStorage.setItem(k,JSON.stringify(v))}catch{}}};
 const near=(a,b)=>{if(Math.abs(a.length-b.length)>1)return false;let i=0;while(i<a.length&&a[i]===b[i])i++;const x=a.slice(i),y=b.slice(i);return x.slice(1)===y.slice(1)||x.slice(1)===y||x===y.slice(1)||(x[0]===y[1]&&x[1]===y[0]&&x.slice(2)===y.slice(2))};
 const hit=g=>secret.keys.includes(g)||(g.length>5&&!CH.some(c=>c.keys.includes(g))&&secret.keys.some(k=>k.length>5&&near(g,k)));
 const rnd=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');
 
-/* ---------- fotky ---------- */
-const PH={},pend=[];let idb=null;const okPic=p=>typeof p==='string'&&p.length<200000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p);
+/* ---------- postavy, fotky a admin ---------- */
+const ADM={"pub":"BPKuefYtrbs/HAF3n2PCcpfhM6w1IZpd7rEvB9nd6CsrSp0CCQT1k7i2v5Jt8V3dO8wgFxGmUbBzTF0m0BwAhCs=","salt":"MQxrPLR98/+b6mHdbx1IdQ==","iv":"NbWw2BQJSz/juIGW","box":"+l9ZtgwH2pQ8cYJHe64Eat3VVFsg6DK7qIeb3XUmylX6QEiGb3r2vczHUaeMWYDpTiqysHO/3rOZghjdjJKb4EOA7Qu8hj+TSqWHnDT8EoA25muapP39fjHnMvXOCLMfnJZRgfVBe6ddpnkCmRU4CetsW/vPBpAQAdeTeBAJGpfbO0iqVRxuJZ//rCCmIRNguVzPIu1BKiU71Q=="};
+const PH={};let idb=null,key=null,pubK=null;const okPic=p=>typeof p==='string'&&p.length<200000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p);
 const okId=i=>typeof i==='string'&&/^[MDAX]-[a-z0-9]{1,40}$/.test(i);
-function keep(id,p){PH[id]=p;try{idb?.transaction('p','readwrite').objectStore('p').put(p,id)}catch{}}
-try{const q=indexedDB.open('hadajkto',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>{idb=q.result;idb.transaction('p').objectStore('p').openCursor().onsuccess=e=>{const c=e.target.result;if(c){if(!PH[c.key])PH[c.key]=c.value;c.continue()}else grid()}};q.onerror=e=>e.preventDefault()}catch{}
+const b64=x=>btoa(String.fromCharCode(...new Uint8Array(x))),un64=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0)),enc=x=>new TextEncoder().encode(x),SIG={name:'ECDSA',hash:'SHA-256'};
+const store=(n,fn)=>{try{if(idb)fn(idb.transaction(n,'readwrite').objectStore(n))}catch{}};
+const all=n=>new Promise(ok=>{if(!idb)return ok([]);try{const l=[],q=idb.transaction(n).objectStore(n).openCursor();q.onsuccess=()=>{const c=q.result;if(c){l.push([c.key,c.value]);c.continue()}else ok(l)};q.onerror=()=>ok(l)}catch{ok([])}});
+/* prijme záznam, len ak je novší a má platný podpis admina */
+async function apply(b,s,save=true){try{if(typeof b!=='string'||b.length>210000||typeof s!=='string'||s.length>120)return false;const x=JSON.parse(b);
+ if(!okId(x.i)||!Number.isSafeInteger(x.v)||typeof x.n!=='string'||!norm(x.n)||x.n.length>40||!['M','D','A','X'].includes(x.u)||!Array.isArray(x.a)||x.a.length>12||x.a.some(a=>typeof a!=='string'||a.length>40)||(x.p&&!okPic(x.p)))return false;
+ if(REC[x.i]?.x.v>=x.v)return false;pubK??=await crypto.subtle.importKey('raw',un64(ADM.pub),{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+ if(!await crypto.subtle.verify(SIG,pubK,un64(s),enc(b))||REC[x.i]?.x.v>=x.v)return false;
+ REC[x.i]={b,s,x};if(x.p&&!x.d)PH[x.i]=x.p;else delete PH[x.i];rebuild();later();if(save)store('c',o=>o.put({b,s},x.i));return true}catch{return false}}
+const spread=m=>{if(host)relay(null,m);else send(conn,m)};
+/* uloží zmenu postavy; bez admin kľúča sa podpísať nedá */
+async function publish(id,o){if(!key)throw Error('admin');const c=byId[id]||BASE.find(c=>c.id===id),old=REC[id]?.x;
+ const x={i:id,v:Math.max(Date.now(),(old?.v||0)+1),n:o.n??old?.n??c.name,u:o.u??old?.u??c.u,a:o.a??old?.a??c?.al??[],p:o.p??old?.p??'',d:o.d?1:0},b=JSON.stringify(x),s=b64(await crypto.subtle.sign(SIG,key,enc(b)));
+ if(!await apply(b,s))throw Error('zápis');spread({t:'rec',b,s});return byId[id]}
+async function login(code){const raw=code.toUpperCase().replace(/[^A-Z0-9]/g,''),S=crypto.subtle;
+ const k=await S.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:un64(ADM.salt),iterations:300000},await S.importKey('raw',enc(raw),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['decrypt']);
+ key=await S.importKey('pkcs8',await S.decrypt({name:'AES-GCM',iv:un64(ADM.iv)},k,un64(ADM.box)),{name:'ECDSA',namedCurve:'P-256'},false,['sign']);store('k',o=>o.put(key,'key'));admUi();await migrate()}
+/* pri prvom prihlásení prevezme postavy a fotky zo staršej verzie hry */
+async function migrate(){const ph=Object.fromEntries(await all('p'));let own=[];try{own=JSON.parse(localStorage.getItem('hk-ch'))||[]}catch{}
+ for(const c of own){const k=norm(c.name);if(k&&!CH.some(x=>x.keys.includes(k)))try{await publish('X-'+k.slice(0,40),{n:c.name.slice(0,40),u:c.u})}catch{}}
+ for(const[id,p]of Object.entries(ph))if(byId[id]&&!PH[id]&&okPic(p))try{await publish(id,{p})}catch{}
+ store('p',o=>o.clear());try{localStorage.removeItem('hk-ch')}catch{}}
+const admUi=()=>$$('.adm').forEach(b=>{b.textContent=key?'Správa postáv':'Admin';b.classList.toggle('blue',!!key)});
+const ready=new Promise(ok=>{setTimeout(ok,4000);try{const q=indexedDB.open('hadajkto',2);q.onupgradeneeded=()=>{for(const n of['p','c','k'])if(!q.result.objectStoreNames.contains(n))q.result.createObjectStore(n)};q.onerror=e=>{e.preventDefault();ok()};
+ q.onsuccess=async()=>{idb=q.result;idb.onversionchange=()=>idb.close();for(const[,r]of await all('c'))await apply(r.b,r.s,false);key=Object.fromEntries(await all('k')).key||null;admUi();grid();ok()}}catch{ok()}});
 async function shrink(f){const u=URL.createObjectURL(f);try{const i=new Image;i.src=u;await i.decode();const k=Math.min(1,360/Math.min(i.width,i.height)),s=Math.min(1,700/(Math.max(i.width,i.height)*k))*k;const c=el('canvas',{width:Math.max(1,i.width*s|0),height:Math.max(1,i.height*s|0)}),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.8)}finally{URL.revokeObjectURL(u)}}
 function card(c,tag='div'){const h=[...c.id].reduce((a,x)=>a*31+x.charCodeAt(0)>>>0,7);const e=el(tag,{className:'card'});const w=c.name.replace(/^The /,'').split(/[\s-]+/);
  e.append(PH[c.id]?el('img',{src:PH[c.id],alt:''}):el('span',{className:'pic',textContent:(w.length>1?w[0][0]+w[1][0]:w[0].slice(0,2)).toUpperCase()}),el('b',{textContent:c.name}));e.style.setProperty('--c',PAL[h%PAL.length]);return e}
@@ -121,14 +144,10 @@ function join(tok,name){let id=H.tokens[tok];if(id){const p=H.players.find(p=>p.
 function turn(id){H.chooser=id;H.phase='pick';H.round++}
 function nextP(){const a=H.players,i=a.findIndex(p=>p.id===H.chooser);for(let k=1;k<=a.length;k++){const p=a[(i+k)%a.length];if(p.on)return p.id}return H.chooser}
 const relay=(from,m)=>{for(const[i,c]of Object.entries(conns))if(i!==from)send(c,m)};
-function chars(m){if(m.t==='ch')addChar(m.name,m.u);else delChar(m.id);later()}
-/* kým vyberáš ty, nové postavy a fotky sa pošlú až po odhalení */
-const share=m=>mine()?pend.push(m):act(m);
-const flush=()=>{for(const m of pend.splice(0))act(m)};
-const hello=c=>{for(const x of own())if(!hidden(x.id))send(c,{t:'ch',name:x.name,u:x.u});for(const[i,p]of Object.entries(PH))if(!hidden(i))send(c,{t:'ph',id:i,p})};
-function photos(from,m){if(!okId(m.id)||!okPic(m.p))return;if(!PH[m.id]){keep(m.id,m.p);later()}for(const[i,c]of Object.entries(conns))if(i!==from)send(c,{t:'ph',id:m.id,p:m.p})}
+/* hráči si vymenia zoznam verzií a pošlú si len to, čo druhému chýba */
+const hello=async c=>{await ready;send(c,{t:'idx',m:Object.fromEntries(Object.entries(REC).map(([i,r])=>[i,r.x.v]))})};
+async function wire(c,m,from){if(m.t==='idx'){await ready;for(const[i,r]of Object.entries(REC))if(!(m.m?.[i]>=r.x.v))send(c,{t:'rec',b:r.b,s:r.s})}else if(await apply(m.b,m.s)&&host)relay(from,{t:'rec',b:m.b,s:m.s})}
 function handle(id,m){if(!m||typeof m!=='object')return;const ch=id===H.chooser,ask=H.phase==='ask';
- if(m.t==='ph')return photos(id,m);if(m.t==='ch'||m.t==='del'){if(id!==me)chars(m);return relay(id,m.t==='ch'?{t:'ch',name:String(m.name).slice(0,40),u:m.u}:{t:'del',id:m.id})}
  if(m.t==='picked'&&ch&&H.phase==='pick'){H.phase='ask';H.last=null;H.got=[];H.ans=null;H.t0=Date.now();log('sys',nm(id)+' má vybranú postavu. Pýtajte sa!')}
  else if(m.t==='say'){const x=String(m.x||'').trim().slice(0,200);if(!x)return;const done=ask&&H.got.some(g=>g.id===id);log(ask&&!ch&&!done?'q':'msg',x,id,ask&&!ch)}
  else if(m.t==='guess'&&ask&&!ch&&!H.got.some(g=>g.id===id))log('guess',String(m.x||'').slice(0,50),id,true);
@@ -151,17 +170,15 @@ function open(name,saved){host=true;code=saved?.code||Array.from(crypto.getRando
  P.on('open',()=>{if(up)return;up=true;tries=0;if(!H){H={players:[],tokens:{},msgs:[],next:1,phase:'pick',chooser:null,round:0,last:null,gr:1,total:+$('#rounds').value||6,got:[],ans:null,t0:0,...saved?.H};if(saved)H.players.forEach(p=>p.on=false);me=join(token,name);H.chooser??=me;enter()}sync()});
  P.on('connection',c=>{let id=null;const bye=()=>{if(id&&conns[id]===c){delete conns[id];const p=H.players.find(p=>p.id===id);p.on=false;maybeEnd();sync()}};
   c.on('data',m=>{if(!m||typeof m!=='object')return;if(!id){if(m.t!=='hi'||typeof m.token!=='string'||!/^[0-9a-f]{24}$/.test(m.token))return;if(!H.tokens[m.token]&&H.players.length>=12)return send(c,{t:'full'});id=join(m.token,m.name);const old=conns[id];conns[id]=c;old?.close();send(c,{t:'you',id});sync();hello(c)}
-   else if(conns[id]===c)handle(id,m)});c.on('close',bye);c.on('error',bye);c.on('iceStateChanged',s=>{if(s==='failed'||s==='closed')bye()})});
+   else if(conns[id]===c){if(m.t==='idx'||m.t==='rec')wire(c,m,id);else handle(id,m)}});c.on('close',bye);c.on('error',bye);c.on('iceStateChanged',s=>{if(s==='failed'||s==='closed')bye()})});
  P.on('disconnected',()=>{if(!P.destroyed)setTimeout(()=>{try{P.reconnect()}catch{}},1500)});
  P.on('error',e=>{if(up)return;if(e.type==='unavailable-id'&&tries++<12){P.destroy();setTimeout(()=>open(name,saved),saved?2500:50)}else fail('Miestnosť sa nepodarilo vytvoriť. Skontroluj internet a skús znova.')})}
-/* tajnú fotku nikomu neposielame, kým sa neuhádne */
-const hidden=i=>secret&&i===secret.id&&secret.fresh;
 function dial(name){const P=peer=new Peer(OPT);let got=false,dead=false;
  const again=()=>{if(dead)return;dead=true;clearTimeout(tm);P.destroy();if(left)return;if(me&&tries++<15){note('Spojenie vypadlo, pripájam znova…');setTimeout(()=>dial(name),2000)}else if(me)note('Miestnosť už nie je dostupná. Obnov stránku a pripoj sa znova.');else fail('Miestnosť s týmto kódom sa nenašla. Hostiteľ musí mať hru otvorenú.')};
  const tm=setTimeout(()=>got||again(),15000);
  P.on('open',()=>{const c=conn=P.connect(PRE+code,{reliable:true});c.on('open',()=>send(c,{t:'hi',token,name}));
   c.on('data',m=>{if(!m)return;if(m.t==='you'){got=true;tries=0;const first=!me;me=m.id;ses.set('guest',{code,name});if(first)enter();hello(c)}
-   else if(m.t==='state'){S=m.s;onState()}else if(m.t==='ph'&&okId(m.id)&&okPic(m.p)){if(!PH[m.id]){keep(m.id,m.p);later()}}else if(m.t==='ch'||m.t==='del')chars(m);else if(m.t==='full'){left=true;fail('Miestnosť je plná.')}});
+   else if(m.t==='state'){S=m.s;onState()}else if(m.t==='idx'||m.t==='rec')wire(c,m);else if(m.t==='full'){left=true;fail('Miestnosť je plná.')}});
   c.on('close',again);c.on('iceStateChanged',s=>{if(s==='failed')again()})});
  P.on('error',e=>{if(!got||e.type==='peer-unavailable')again()})}
 let lt;const later=()=>{clearTimeout(lt);lt=setTimeout(()=>{grid();if($('#dlg').open&&dlgLast)showLast()},200)};
@@ -177,12 +194,12 @@ function onState(){if(!me||!S)return;
  status();chat();grid();
  if(S.last&&S.last.n!==lastN){const first=lastN===null&&S.last.n<S.msgs.at(-1)?.id-3;lastN=S.last.n;if(!first)showLast()}else if(!S.last)lastN??=0;
  if(mine()&&S.phase==='ask'&&secret)for(const q of S.msgs){if(q.a||judged.has(q.id)||!(q.kind==='guess'||q.kind==='q')||q.id<(secret.from||0))continue;const t=norm(q.text),s=norm(q.text.replace(/^\s*(je|nie je|si|tipujem|myslím,? že)\s*(to|je to)?\s+/i,''));const ok=[t,s].some(hit);if(ok||q.kind==='guess'){judged.add(q.id);if(ok)reveal({t:'verdict',id:q.id,ok:true});else setTimeout(()=>act({t:'verdict',id:q.id,ok:false}),0)}else if(q.hid){judged.add(q.id);setTimeout(()=>act({t:'pass',id:q.id}),0)}}}
-function reveal(m){const s=secret;flush();if(PH[s.id])act({t:'ph',id:s.id,p:PH[s.id]});setTimeout(()=>act({...m,cid:s.id,name:s.name}),0)}
+function reveal(m){const s=secret;setTimeout(()=>act({...m,cid:s.id,name:s.name}),0)}
 /* tajná karta je vždy skrytá, po kliknutí sa ukáže na 2,5 sekundy */
 let peek=0,pt;const hide=()=>{clearTimeout(pt);if(peek){peek=0;status()}};
 function secretBox(){const e=peek?card(secret,'button'):el('button',{className:'card'},el('span',{className:'pic',textContent:'?'}),el('b',{textContent:'Skryté'}));e.onclick=()=>{if(peek)return hide();peek=1;status();pt=setTimeout(hide,2500)};e.setAttribute('aria-label',peek?secret.name:'Ukázať moju postavu');return el('div',{id:'secret'},e)}
 addEventListener('blur',hide);document.addEventListener('visibilitychange',hide);
-const take=c=>{if(!mine()||S.phase!=='pick')return;clearTimeout(pt);peek=0;secret={...c,round:S.round,fresh:!!c.fresh,from:S.msgs.at(-1)?.id+1||0};ses.set('secret',secret);act({t:'picked'});tab('chat')};
+const take=c=>{if(!mine()||S.phase!=='pick')return;clearTimeout(pt);peek=0;secret={...c,round:S.round,from:S.msgs.at(-1)?.id+1||0};ses.set('secret',secret);act({t:'picked'});tab('chat')};
 function rndPick(){const l=CH.filter(c=>!uni||c.u===uni);if(l.length)take(l[crypto.getRandomValues(new Uint32Array(1))[0]%l.length])}
 function status(){const s=$('#status'),c=pl(S.chooser),b=[el('b',{className:'kolo',textContent:S.phase==='end'?'Koniec hry':`Kolo ${S.gr}/${S.total}`})];
  if(S.phase==='end'){b.push(el('span',{textContent:winners()}),el('button',{textContent:'Výsledky',onclick:showLast}),me==='p1'&&el('button',{textContent:'Nová hra',onclick:newGame}));s.replaceChildren(...b.filter(Boolean));$('#text').placeholder='Napíš správu';return}
@@ -212,16 +229,26 @@ function photoBtn(c,again){target={c,again};const er=el('p',{textContent:'Skopí
  navigator.clipboard?.read&&el('button',{className:'blue',textContent:'Vložiť skopírovaný obrázok',onclick:async()=>{try{for(const i of await navigator.clipboard.read()){const t=i.types.find(t=>t.startsWith('image/'));if(t)return setPhoto(await i.getType(t))}er.textContent='V schránke nie je obrázok. Skopíruj samotný obrázok, nie odkaz.'}catch{er.textContent='Prehliadač to nedovolil. Skús Ctrl+V alebo fotku zo zariadenia.'}}}),
  el('button',{textContent:PH[c.id]?'Zmeniť fotku zo zariadenia':'Fotka zo zariadenia',onclick:()=>$('#file').click()}),er].filter(Boolean)}
 /* postupné dopĺňanie fotiek */
-function wizard(skip=new Set()){const all=CH.filter(c=>!uni||c.u===uni),l=all.filter(c=>!PH[c.id]),c=l.find(c=>!skip.has(c.id));
- if(!c)return show(el('h2',{textContent:l.length?'To je všetko':'Všetky postavy majú fotku'}),l.length&&el('p',{textContent:'Bez fotky zostáva: '+l.length}),no('Hotovo'));
- show(el('h2',{textContent:c.name}),el('p',{textContent:`S fotkou ${all.length-l.length} z ${all.length}`}),...photoBtn(c,()=>wizard(skip)),el('button',{textContent:'Preskočiť',onclick:()=>{skip.add(c.id);wizard(skip)}}),no('Skončiť'))}
-function confirmPick(c){show(card(c),el('button',{className:'red',textContent:'Vybrať túto postavu',onclick:()=>{shut();take(c)}}),...photoBtn(c,confirmPick),rm(c),no())}
-const canPick=()=>mine()&&S.phase==='pick';
-function addDlg(){const i=el('input',{id:'cname',maxLength:40,placeholder:'Napr. Homelander',required:true}),u=el('select',{id:'cuni'},el('option',{value:'M',textContent:'Marvel'}),el('option',{value:'D',textContent:'DC'}),el('option',{value:'A',textContent:'Anime'}),el('option',{value:'X',textContent:'Iné'})),er=el('p');er.setAttribute('role','alert');
- const f=el('form',{className:'box',style:'border:0;padding:0;text-align:left',onsubmit(e){e.preventDefault();const k=norm(i.value);if(!k){er.textContent='Napíš meno postavy.';return}if(CH.some(c=>c.keys.includes(k))){er.textContent='Táto postava už v hre je.';return}const c=addChar(i.value,u.value);if(!c){er.textContent='Postavu sa nepodarilo pridať.';return}if(canPick())c.fresh=true;share({t:'ch',name:c.name,u:c.u});grid();canPick()?confirmPick(c):added(c)}},el('label',{},'Meno postavy',i),el('label',{},'Odkiaľ je',u),er,el('button',{className:'red',textContent:'Uložiť postavu'}));
- show(el('h2',{textContent:'Pridať postavu'}),f,no());i.focus()}
-const rm=c=>c.own&&el('button',{textContent:'Odstrániť postavu',onclick:()=>ask2(`Odstrániť postavu ${c.name}?`,'Odstrániť',()=>{delChar(c.id);share({t:'del',id:c.id});grid()})});
-function added(c){show(card(c),el('p',{textContent:'Postava je v hre. Uvidíš ju, keď budeš vyberať.'}),...photoBtn(c,added),no('Hotovo'))}
+function wizard(skip=new Set()){const al=CH.filter(c=>!uni||c.u===uni),l=al.filter(c=>!PH[c.id]),c=l.find(c=>!skip.has(c.id));
+ if(!c)return show(el('h2',{textContent:l.length?'To je všetko':'Všetky postavy majú fotku'}),l.length&&el('p',{textContent:'Bez fotky zostáva: '+l.length}),el('button',{textContent:'Späť',onclick:panel}));
+ show(el('h2',{textContent:c.name}),el('p',{textContent:`S fotkou ${al.length-l.length} z ${al.length}`}),...photoBtn(c,()=>wizard(skip)),el('button',{textContent:'Preskočiť',onclick:()=>{skip.add(c.id);wizard(skip)}}),el('button',{textContent:'Späť',onclick:panel}))}
+function confirmPick(c){show(card(c),el('button',{className:'red',textContent:'Vybrať túto postavu',onclick:()=>{shut();take(c)}}),key&&el('button',{textContent:'Upraviť postavu',onclick:()=>edit(c)}),no())}
+const UN={M:'Marvel',D:'DC',A:'Anime',X:'Iné'},opts=(v,...x)=>[...x,...Object.entries(UN)].map(([k,t])=>el('option',{value:k,textContent:t,selected:k===v}));
+const alert_=()=>{const p=el('p');p.setAttribute('role','alert');p.style.color='var(--rd)';return p};
+function loginDlg(){const i=el('input',{id:'acode',type:'password',autocomplete:'current-password',required:true}),er=alert_(),b=el('button',{className:'red',textContent:'Prihlásiť'});
+ show(el('h2',{textContent:'Admin'}),el('p',{textContent:'Postavy a fotky môže pridávať a upravovať len admin.'}),el('form',{className:'form',async onsubmit(e){e.preventDefault();b.disabled=true;er.textContent='Overujem…';try{await login(i.value);panel()}catch{b.disabled=false;er.textContent=crypto.subtle?'Nesprávny admin kód.':'Prihlásenie funguje len na https stránke.'}}},el('label',{},'Admin kód',i),er,b),no());i.focus()}
+function panel(){if(!key)return loginDlg();const f=el('input',{id:'pfind',type:'search',placeholder:'Hľadať postavu'}),u=el('select',{id:'puni'},...opts(uni,['','Všetky'])),l=el('div',{className:'list'}),h=el('p');f.setAttribute('aria-label','Hľadať postavu');u.setAttribute('aria-label','Skupina');
+ const draw=()=>{const q=norm(f.value),x=CH.filter(c=>(!uni||c.u===uni)&&(!q||c.keys.some(k=>k.includes(q))));h.textContent=`Postavy: ${x.length}, s fotkou: ${x.filter(c=>PH[c.id]).length}`;l.replaceChildren(...x.map(c=>el('button',{onclick:()=>edit(c)},card(c),el('span',{textContent:c.name}),el('small',{textContent:UN[c.u]}))))};
+ f.oninput=draw;u.onchange=()=>{uni=u.value;draw();grid()};draw();
+ show(el('h2',{textContent:'Správa postáv'}),el('button',{className:'red',textContent:'Pridať postavu',onclick:()=>edit(null)}),el('div',{className:'row'},f,u),h,l,el('button',{textContent:'Dopĺňať fotky postupne',onclick:()=>wizard()}),el('button',{textContent:'Vybrať viac fotiek naraz',onclick:()=>$('#files').click()}),el('p',{textContent:'Pri viacerých fotkách pomenuj súbory podľa postáv, napríklad batman.jpg.'}),el('button',{textContent:'Odhlásiť admina',onclick:()=>{key=null;store('k',o=>o.clear());admUi();shut()}}),no('Zavrieť'))}
+function edit(c,v){if(!key)return loginDlg();v??={n:c?.name||'',a:(REC[c?.id]?.x.a||c?.al||[]).join(', '),u:c?.u||'M'};
+ const n=el('input',{id:'cname',maxLength:40,required:true,value:v.n}),a=el('input',{id:'cal',maxLength:300,value:v.a,placeholder:'Oddeľ čiarkou'}),u=el('select',{id:'cuni'},...opts(v.u)),er=alert_();
+ const f=el('form',{className:'form',async onsubmit(e){e.preventDefault();const nm=n.value.replace(/\s+/g,' ').trim(),k=norm(nm),al=a.value.split(',').map(x=>x.trim().slice(0,40)).filter(norm).slice(0,12);if(!k){er.textContent='Napíš meno postavy.';return}
+  const bad=CH.find(x=>x.id!==c?.id&&[k,...al.map(norm)].some(y=>x.keys.includes(y)));if(bad){er.textContent=`Toto meno už používa ${bad.name}.`;return}
+  const id=c?.id||BASE.find(b=>b.keys[0]===k&&REC[b.id]?.x.d)?.id||'X-'+k.slice(0,40);if(!c&&byId[id]){er.textContent=`Toto meno pôvodne patrí postave ${byId[id].name}. Zvoľ iné.`;return}
+  try{const x=await publish(id,{n:nm,u:u.value,a:al,...(c?{}:{p:''})});edit(x);$('#dbody [role=alert]').textContent='Uložené.'}catch{er.textContent='Nepodarilo sa uložiť.'}}},el('label',{},'Meno postavy',n),el('label',{},'Iné uznané mená',a),el('label',{},'Skupina',u),er,el('button',{className:'red',textContent:c?'Uložiť zmeny':'Uložiť postavu'}));
+ show(c?el('div',{className:'mini'},card(c)):el('h2',{textContent:'Pridať postavu'}),f,...(c?photoBtn(c,()=>edit(byId[c.id],{n:n.value,a:a.value,u:u.value})):[]),c&&PH[c.id]&&el('button',{textContent:'Odstrániť fotku',onclick:async()=>{await publish(c.id,{p:''});edit(byId[c.id])}}),
+ c&&el('button',{textContent:'Odstrániť postavu',onclick:()=>ask2(`Odstrániť postavu ${c.name} pre všetkých?`,'Odstrániť',async()=>{await publish(c.id,{d:1,p:''});panel()})}),el('button',{textContent:'Späť',onclick:panel}));if(!c)n.focus()}
 const rank=()=>[...S.players].sort((a,b)=>b.score-a.score);
 function winners(){const l=rank(),w=l.filter(p=>p.score===l[0].score);return!l[0].score?'Nikto nezískal body.':w.length>1?'Remíza: '+w.map(p=>p.name).join(' a '):w[0].id===me?'Vyhral si!':`Vyhral ${w[0].name}!`}
 const rows=l=>el('ol',{className:'rank'},...l.map(([n,t,p])=>el('li',{className:n===1?'top':''},el('span',{textContent:n+'.'}),el('span',{textContent:t}),el('b',{textContent:p}))));
@@ -230,20 +257,18 @@ function showLast(){const l=S.last;if(!l)return;const end=S.phase==='end',g=(l.g
  show(el('h2',{textContent:end?winners():g.length?(g[0].id===me?'Uhádol si prvý!':`${pl(g[0].id).name} uhádol prvý!`):'Nikto neuhádol'}),el('div',{className:end?'mini':''},card(byId[l.cid]||{id:l.cid,name:l.name})),
  end?rows(r.map(p=>[1+r.filter(x=>x.score>p.score).length,p.name,p.score+' b.'])):g.length&&rows(g.map((x,i)=>[i+1,pl(x.id).name,`+${x.pts} b.`])),
  !end&&el('p',{textContent:`Kolo ${S.gr} z ${S.total}: `+(S.chooser===me?'vyberáš ty.':`vyberá ${pl(S.chooser).name}.`)}),end&&me==='p1'&&el('button',{className:'red',textContent:'Nová hra',onclick:newGame}),no(end?'Zavrieť':'Pokračovať'));dlgLast=true}
-async function setPhoto(f){const t=target;if(!t||!f)return;try{const p=await shrink(f);keep(t.c.id,p);if(mine())t.c.fresh=true;share({t:'ph',id:t.c.id,p});grid();t.again(t.c)}catch{show(el('h2',{textContent:'Túto fotku sa nepodarilo otvoriť'}),el('p',{textContent:'Skús JPG alebo PNG.'}),no('Zavrieť'))}}
+async function setPhoto(f){const t=target;if(!t||!f)return;try{const p=await shrink(f);await publish(t.c.id,{p});grid();t.again(t.c)}catch{show(el('h2',{textContent:'Túto fotku sa nepodarilo otvoriť'}),el('p',{textContent:'Skús JPG alebo PNG.'}),el('button',{textContent:'Späť',onclick:panel}))}}
 $('#file').onchange=e=>{const f=e.target.files[0];setPhoto(f);e.target.value=''};
 addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])].find(f=>f.type.startsWith('image/'));if(f&&target){e.preventDefault();setPhoto(f)}});
-$('#bulk').onclick=()=>show(el('h2',{textContent:'Pridať fotky'}),el('button',{className:'red',textContent:'Dopĺňať postupne',onclick:()=>wizard()}),el('p',{textContent:'Alebo vyber viac súborov naraz. Pomenuj ich podľa postáv, napríklad batman.jpg alebo iron man.png. Hra ich sama priradí a pošle aj ostatným hráčom.'}),el('button',{textContent:'Vybrať súbory',onclick:()=>$('#files').click()}),no());
-$('#files').onchange=async e=>{const fs=[...e.target.files];e.target.value='';const bad=[];let n=0;for(const f of fs){const k=norm(f.name.replace(/\.[^.]+$/,'')),c=CH.find(c=>c.keys.includes(k));try{if(!c)throw 0;const p=await shrink(f);keep(c.id,p);share({t:'ph',id:c.id,p});n++}catch{bad.push(f.name)}}grid();show(el('h2',{textContent:`Pridané fotky: ${n}`}),bad.length&&el('p',{textContent:'Nepriradené: '+bad.slice(0,12).join(', ')}),no('Hotovo'))};
-$('#add').onclick=addDlg;$('#find').oninput=grid;$$('#tools [data-u]').forEach(b=>b.onclick=()=>{uni=b.dataset.u;grid()});$('#tip').onclick=()=>{const t=$('#text'),x=t.value.trim();if(!x){t.placeholder='Napíš meno postavy a stlač Tipnúť';t.focus();return}act({t:'guess',x});t.value=''};
+$('#files').onchange=async e=>{const fs=[...e.target.files];e.target.value='';const bad=[];let n=0;for(const f of fs){const k=norm(f.name.replace(/\.[^.]+$/,'')),c=CH.find(c=>c.keys.includes(k));try{if(!c)throw 0;const p=await shrink(f);await publish(c.id,{p});n++}catch{bad.push(f.name)}}grid();show(el('h2',{textContent:`Pridané fotky: ${n}`}),bad.length&&el('p',{textContent:'Nepriradené: '+bad.slice(0,12).join(', ')}),el('button',{textContent:'Hotovo',onclick:panel}))};
+$$('.adm').forEach(b=>b.onclick=panel);$('#find').oninput=grid;$$('#tools [data-u]').forEach(b=>b.onclick=()=>{uni=b.dataset.u;grid()});$('#tip').onclick=()=>{const t=$('#text'),x=t.value.trim();if(!x){t.placeholder='Napíš meno postavy a stlač Tipnúť';t.focus();return}act({t:'guess',x});t.value=''};
 $$('#tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 $('#say').onsubmit=e=>{e.preventDefault();const t=$('#text'),x=t.value.trim();if(!x)return;act({t:'say',x});t.value=''};
 $('#copy').onclick=async()=>{const x=location.protocol.startsWith('http')?location.href.split('#')[0]+'#'+code:code;try{await navigator.clipboard.writeText(x);$('#copy').textContent='Skopírované!'}catch{}setTimeout(()=>$('#copy').textContent='Kód: '+code,1500)};
 const go=()=>{const n=$('#name').value.trim();if(!n){$('#err').textContent='Najprv napíš svoje meno.';$('#name').focus();return}try{localStorage.setItem('hk-name',n)}catch{}$('#err').textContent='Pripájam…';$$('#start button').forEach(b=>b.disabled=true);tries=0;left=false;return n};
 $('#create').onclick=()=>{const n=go();if(n)open(n)};
 $('#start').onsubmit=e=>{e.preventDefault();const c=$('#code').value.trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(c)){$('#err').textContent='Zadaj päťmiestny kód miestnosti.';return}const n=go();if(n){code=c;host=false;dial(n)}};
-try{for(const c of JSON.parse(localStorage.getItem('hk-ch'))||[])addChar(c.name,c.u)}catch{}
-$('#fan').append(...['M-spiderman','D-joker','D-batman'].map(i=>card(byId[i])));
+rebuild();$('#fan').append(...['M-spiderman','D-joker','D-batman'].map(i=>card(byId[i])));
 try{$('#name').value=localStorage.getItem('hk-name')||''}catch{}
 if(/^#[A-Za-z0-9]{5}$/.test(location.hash))$('#code').value=location.hash.slice(1).toUpperCase();
 /* po obnovení stránky sa vráť do rozohranej hry */
