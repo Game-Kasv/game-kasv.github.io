@@ -1,6 +1,6 @@
 # Hádaj kto
 
-Online hra pre 2 až 12 hráčov s postavami z Marvelu, DC a anime. Jeden hráč si tajne vyberie postavu, ostatní sa pýtajú v chate a tipujú. Kto uhádne, vyberá ďalšiu.
+Online hra pre 2 až 12 hráčov s postavami z Marvelu, DC, anime a Simpsonovcov. Jeden hráč si tajne vyberie postavu, ostatní sa pýtajú v chate a tipujú. Kto uhádne, vyberá ďalšiu.
 
 Hra: https://patriksporikpolytechnicka-rgb.github.io/hadaj-kto/
 
