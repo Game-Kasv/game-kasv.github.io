@@ -3003,7 +3003,7 @@ if(location.hash==='#presun'&&window.opener)receive();$('#lvl').onclick=()=>myPr
 const thmUi=()=>{const d=document.documentElement.classList.contains('dark');$$('.thm').forEach(b=>{b.textContent=(d?'☀️':'🌙')+(b.id==='thm2'?(d?' Svetlý':' Tmavý'):'');b.setAttribute('aria-label',d?'Zapnúť svetlý režim':'Zapnúť tmavý režim')})};thmUi();
 $$('.thm').forEach(b=>b.onclick=()=>{ls.set('hk-dark',document.documentElement.classList.toggle('dark'));thmUi()});
 const sndUi=()=>{$('#snd').textContent=mute?'🔇':'🔊';$('#snd').setAttribute('aria-label',mute?'Zapnúť zvuk':'Vypnúť zvuk')};sndUi();$('#snd').onclick=()=>{mute=!mute;ls.set('hk-mute',mute);sndUi();play('ding')};
-let pin=true,logH=0;$('#log').onscroll=()=>{const l=$('#log');if(l.clientHeight!==logH)return;pin=l.scrollHeight-l.scrollTop-l.clientHeight<80};const logRo=new ResizeObserver(()=>{logH=$('#log').clientHeight;if(pin)$('#log').scrollTop=1e6});logRo.observe($('#log'));
+let pin=true,logH=0;let usr=0;for(const e of['wheel','touchmove','pointerdown','keydown'])$('#log').addEventListener(e,()=>usr=performance.now(),{passive:true});$('#log').onscroll=()=>{const l=$('#log'),b=l.scrollHeight-l.scrollTop-l.clientHeight<80;if(b)pin=true;else if(performance.now()-usr<1200)pin=false};const logRo=new ResizeObserver(()=>{logH=$('#log').clientHeight;if(pin)$('#log').scrollTop=1e6});logRo.observe($('#log'));
 $('#react').append(...RE.map((x,i)=>{const b=el('button',{type:'button',innerHTML:reSvg(i),title:x[0],onclick:()=>act({t:'re',i})});b.setAttribute('aria-label','Reakcia '+x[0]);return b}));
 /* odchod z miestnosti na úvodnú stránku */
 function goHome(){left=true;if(host)for(const c of Object.values(conns))send(c,{t:'end'});for(const k of['host','guest','secret','via'])ses.set(k,null);
