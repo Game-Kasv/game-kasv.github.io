@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Anime Veža</title>
+<meta name="claude:search" content="Denná anime kvízová hra: každý deň sedem otázok a za vzácnejšiu správnu odpoveď viac bodov. Hráč stúpa nočnou vežou, poschodie za každých desať bodov. Výsledok sa dá skopírovať a porovnať s kamarátmi.">
+<link rel="icon" href="../icon-32.png"><meta name="theme-color" content="#14102a">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14102a;--p:#221a44;--p2:#2e2459;--ln:#4a3d86;--ink:#f6f1ff;--y:#ffd32a;--r:#ff4d6d;--c:#5ce1ff}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font:400 46px/1.05 Bangers,Impact,sans-serif;letter-spacing:.03em;margin:0}h2{font-size:32px}
+button,input{font:inherit;color:inherit;min-height:48px;border:3px solid var(--ln);border-radius:12px;background:var(--p2);padding:8px 16px}
+button{font-weight:700;cursor:pointer}button:hover{filter:brightness(1.15)}:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.go{background:var(--y);color:#14102a;border-color:#14102a}[hidden]{display:none!important}p{margin:0}a{color:var(--c)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,300px);gap:20px;max-width:1100px;margin:auto;padding:16px max(16px,3vw);min-height:100%}
+.card{background:var(--p);border:3px solid var(--ln);border-radius:18px;padding:22px;display:grid;gap:14px;align-content:start}
+#tower{position:relative;border-radius:18px;overflow:hidden;border:3px solid var(--ln);min-height:520px;background:linear-gradient(#0b0820,#2b1f5c 70%,#3b2a74)}
+#tw{position:absolute;inset:0;width:100%;height:100%}
+#hero{position:absolute;left:50%;width:34px;height:40px;transform:translate(-50%,50%);transition:bottom 1.2s cubic-bezier(.3,1.4,.5,1)}
+#fl{position:absolute;top:10px;left:0;right:0;text-align:center;font:400 30px/1 Bangers,Impact,sans-serif;color:var(--y);text-shadow:0 2px 0 #000}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.top a{font-weight:700}
+.sub{color:#c9bff0}
+.tiers{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.tiers div{border-radius:8px;padding:6px 2px;text-align:center;font-size:13px;font-weight:700;line-height:1.2;color:#14102a}
+.t0{background:#8a8fa8}.t1{background:#e6e6f0}.t2{background:#5bd68a}.t3{background:#5ce1ff}.t4{background:#c48bff}.t5{background:#ff9f43}.t6{background:var(--y)}
+.q{font:700 26px/1.2 Barlow,system-ui,sans-serif}
+.bar{height:12px;border-radius:99px;background:#0b0820;overflow:hidden}.bar i{display:block;height:100%;background:var(--y);transition:width .25s linear}
+.row{display:flex;gap:8px}.row input{flex:1}
+#fb{min-height:56px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tag{border-radius:99px;padding:4px 14px;font-weight:700;color:#14102a}
+.dots{display:flex;gap:6px}.dots span{width:22px;height:22px;border-radius:6px;background:#0b0820;border:2px solid var(--ln)}.dots span.t0{background:#8a8fa8}.dots span.t1{background:#e6e6f0}.dots span.t2{background:#5bd68a}.dots span.t3{background:#5ce1ff}.dots span.t4{background:#c48bff}.dots span.t5{background:#ff9f43}.dots span.t6{background:var(--y)}
+.shake{animation:sh .3s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.res{display:grid;gap:8px}.res>div{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;background:var(--p2);border-radius:12px;padding:10px 12px}
+.res small{grid-column:1/-1;color:#c9bff0;font-size:14px}.big{font:400 64px/1 Bangers,Impact,sans-serif;color:var(--y)}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}.stat b{display:block;font-size:26px;color:var(--y)}
+@media(max-width:720px){.wrap{grid-template-columns:minmax(0,1fr)}#tower{min-height:260px;order:-1}h1{font-size:38px}.q{font-size:22px}}
+</style>
+<div class="wrap"><main class="card" id="app"><div class="top"><a href="../">← Game Kasv</a><span class="sub" id="day"></span></div><h1>Anime Veža</h1><p class="sub">Načítavam…</p></main>
+<aside id="tower" aria-label="Veža"><svg viewBox="0 0 200 700" preserveAspectRatio="none" aria-hidden="true" id="tw"></svg><div id="fl"></div><svg id="hero" viewBox="0 0 34 40" aria-hidden="true"><circle cx="17" cy="10" r="8" fill="#f2c9a0"/><path d="M8 9q0-9 9-9t9 9l-3-2-6 3-6-3z" fill="#ff4d6d"/><path d="M7 40l3-21h14l3 21z" fill="#ffd32a"/><circle cx="14" cy="11" r="1.4" fill="#14102a"/><circle cx="20" cy="11" r="1.4" fill="#14102a"/></svg></aside></div>
+<script>const DATA=`Člen posádky Slameného klobúka (One Piece)>Luffy,Zoro,Nami,Sanji|Usopp,Chopper|Robin=Nico Robin,Franky|Brook|Jinbe=Jimbei=Jinbei|
+Hashira z Demon Slayer>Rengoku|Giyu=Giyuu=Tomioka,Shinobu=Kocho|Tengen=Uzui,Mitsuri=Kanroji|Muichiro=Tokito,Sanemi=Shinazugawa|Gyomei=Himejima,Obanai=Iguro|Kanae
+Člen Akatsuki (Naruto)>Itachi,Pain=Pein=Nagato|Deidara,Kisame,Sasori|Hidan,Kakuzu,Konan,Tobi=Obito|Zetsu|Orochimaru|Yahiko
+Hokage z Naruta>Naruto,Kakashi|Tsunade,Minato|Hiruzen=Sarutobi|Hashirama|Tobirama|Danzo
+Film od Studia Ghibli>Spirited Away=Sen to Chihiro=Cesta do fantazie,Totoro=My Neighbor Totoro|Howl's Moving Castle=Howl=Zamok v oblakoch,Princess Mononoke=Mononoke|Kiki's Delivery Service=Kiki,Ponyo|Castle in the Sky=Laputa,Nausicaa,The Wind Rises|Porco Rosso,Arrietty,Grave of the Fireflies=Hotaru no Haka,The Boy and the Heron=Heron|Whisper of the Heart,Only Yesterday,Pom Poko,My Neighbors the Yamadas=Yamadas,The Cat Returns,Tales from Earthsea=Earthsea,From Up on Poppy Hill=Poppy Hill,The Tale of the Princess Kaguya=Kaguya,When Marnie Was There=Marnie,Ocean Waves,Earwig and the Witch=Earwig
+Typ Pokémona>Fire=Ohen,Water=Voda,Grass=Trava,Electric=Elektricky|Psychic=Psychicky,Ice=Lad,Dragon=Drak,Ghost=Duch|Fighting=Bojovy,Poison=Jed,Flying=Lietajuci,Normal=Normalny|Rock=Kamen,Ground=Zem,Dark=Temny|Bug=Hmyz,Fairy=Vila|Steel=Ocel
+Evolúcia Eevee>Vaporeon,Jolteon,Flareon|Umbreon,Espeon|Sylveon|Leafeon|Glaceon|
+Espada z Bleachu>Ulquiorra,Grimmjow|Starrk=Stark,Nnoitra|Barragan,Szayelaporro=Szayel,Yammy|Halibel=Harribel|Zommari,Aaroniero|Nelliel=Nel
+Člen Phantom Troupe (Hunter x Hunter)>Chrollo=Kuroro,Hisoka|Feitan,Nobunaga,Machi|Phinks=Finks,Shalnark,Uvogin|Pakunoda,Franklin,Shizuku,Kortopi,Bonolenov|Kalluto|Omokage
+Homunkulus z Fullmetal Alchemist>Envy,Greed|Lust,Gluttony,Pride|Wrath=King Bradley=Bradley,Sloth|Father=Dwarf in the Flask||
+Člen Seven Deadly Sins>Meliodas,Ban,King|Diane,Gowther|Merlin|Escanor||Hawk
+Jeden z Deviatich titanov (Attack on Titan)>Attack Titan=Attack=Utocny,Colossal Titan=Colossal=Kolosalny,Armored Titan=Armored=Obrneny|Female Titan=Female=Zensky,Beast Titan=Beast=Zviera|Founding Titan=Founding=Zakladajuci,Jaw Titan=Jaw=Celust|Cart Titan=Cart=Vozik|War Hammer Titan=War Hammer=Warhammer|
+Anime štúdio>Ghibli=Studio Ghibli,MAPPA,Toei=Toei Animation|Ufotable,Wit=Wit Studio,Bones,Madhouse|Kyoto Animation=KyoAni,Pierrot,Sunrise,A-1 Pictures=A1 Pictures=A1|Production I.G=Production IG=IG,Trigger,CloverWorks,David Production,Shaft|J.C.Staff=JC Staff,TMS=TMS Entertainment,Science Saru,Lerche,Doga Kobo,P.A. Works=PA Works|Studio Deen=Deen,Brain's Base,Silver Link,Kinema Citrus,Gainax,Orange,White Fox,8bit,Gonzo,Tatsunoko,Studio 4C
+Hlavný hrdina niektorej časti JoJo>Jotaro|Jonathan,Joseph,Giorno|Josuke|Jolyne|Johnny=Johnny Joestar,Gyro|Jodio
+Záporák z Dragon Ball Z>Frieza=Freeza,Cell,Majin Buu=Buu=Kid Buu|Vegeta,Raditz,Nappa|Babidi,Dabura,Android 17,Android 18|Android 19,Dr. Gero=Gero=Android 20,Zarbon,Dodoria,Ginyu|Cooler,Broly,Janemba,Bojack,Turles|Recoome,Burter,Jeice,Guldo,Garlic Jr,Spopovich,Yamu,Lord Slug=Slug
+Postava z Death Note>Light=Light Yagami=Kira,L|Ryuk,Misa,Near|Mello,Rem,Soichiro=Soichiro Yagami,Matsuda|Watari,Mikami,Takada,Sayu|Naomi Misora=Misora,Raye Penber=Penber,Aizawa,Mogi,Ide|Higuchi,Halle,Gevanni,Sidoh
+Štartovací Pokémon (z ktorejkoľvek generácie)>Charmander,Bulbasaur,Squirtle|Cyndaquil,Totodile,Chikorita,Torchic,Mudkip,Treecko,Pikachu|Piplup,Chimchar,Turtwig,Froakie,Fennekin,Chespin,Eevee|Snivy,Tepig,Oshawott,Rowlet,Litten,Popplio|Grookey,Scorbunny,Sobble|Sprigatito,Fuecoco,Quaxly
+Žiak triedy 1-A (My Hero Academia)>Deku=Midoriya=Izuku,Bakugo=Bakugou=Katsuki,Todoroki=Shoto|Uraraka=Ochaco,Iida,Kirishima|Tokoyami,Froppy=Asui=Tsuyu,Kaminari,Momo=Yaoyorozu|Mineta,Jiro=Kyoka,Ashido=Mina,Aoyama,Sero,Shoji|Ojiro,Sato,Koda,Hagakure|
+Postava z Jujutsu Kaisen>Gojo=Satoru,Itadori=Yuji,Sukuna|Megumi=Fushiguro,Nobara=Kugisaki,Geto=Suguru|Nanami,Maki,Toji,Mahito|Todo,Panda,Inumaki=Toge,Yuta=Okkotsu,Choso,Jogo|Mei Mei,Yaga,Hanami,Kenjaku,Hakari,Miwa,Mechamaru,Kamo|Higuruma,Yuki Tsukumo=Yuki,Kashimo,Uraume,Naoya,Yorozu,Takaba,Shoko=Ieiri,Ijichi,Junpei,Mai,Ui Ui
+Horný mesiac z Demon Slayer>Akaza,Douma=Doma|Kokushibo,Gyutaro,Daki|Hantengu,Gyokko|Nakime|Kaigaku|
+Chvostatá bytosť z Naruta>Kurama=Nine-Tails=Kyubi=Deväťchvostý,Shukaku=One-Tail|Gyuki=Eight-Tails|Matatabi,Son Goku=Son,Isobu|Kokuo,Saiken,Chomei|Ten-Tails=Juubi=Jubi|
+Jeden z Yonko (One Piece, kedykoľvek)>Shanks,Blackbeard=Teach=Marshall D. Teach,Luffy|Kaido,Big Mom=Linlin|Whitebeard=Newgate|Buggy|Rocks=Rocks D. Xebec|
+Admirál námorníctva (One Piece)>Akainu=Sakazuki,Aokiji=Kuzan,Kizaru=Borsalino|Fujitora=Issho|Ryokugyu=Greenbull=Aramaki|Kong,Sengoku|Garp|
+Transformácia z Dragon Ballu>Super Saiyan=SSJ,Ultra Instinct=UI|Super Saiyan 2=SSJ2,Super Saiyan 3=SSJ3,Super Saiyan God=SSJ God,Super Saiyan Blue=SSJ Blue|Kaioken,Great Ape=Oozaru,Super Saiyan 4=SSJ4|Ultra Ego,Beast=Gohan Beast,Golden Frieza|Legendary Super Saiyan,Super Saiyan Rose=Rose,Mystic=Ultimate=Potential Unleashed,Orange Piccolo|Super Saiyan Full Power,Black Frieza,Super Full Power Saiyan 4 Limit Breaker
+Postava z Chainsaw Man>Denji,Makima,Power|Aki,Pochita,Kobeni|Himeno,Kishibe,Reze,Angel Devil=Angel|Asa=Asa Mitaka,Yoru,Quanxi,Katana Man,Violence Fiend=Galgali|Beam,Fami,Yoshida,Nayuta,Princi,Arai|Santa Claus,Akane Sawatari
+Postava z Attack on Titan>Eren,Mikasa,Levi,Armin|Erwin,Hange=Hanji,Jean,Sasha|Connie,Historia=Krista,Ymir,Reiner,Annie,Bertholdt|Zeke,Petra,Floch,Gabi,Falco,Pieck|Porco,Marco,Hannes,Kenny,Grisha,Moblit,Mike|Nile,Pixis,Yelena,Onyankopon,Rod Reiss,Frieda,Ymir Fritz,Carla,Oluo
+Športové anime>Haikyuu,Blue Lock,Kuroko no Basket=Kuroko|Slam Dunk,Captain Tsubasa,Hajime no Ippo=Ippo,Prince of Tennis|Yuri on Ice,Free,Eyeshield 21,Megalobox,Ace of Diamond=Diamond no Ace|Ping Pong,Run with the Wind,Major,Yowamushi Pedal,Days,Chihayafuru|Ballroom e Youkoso,Hinomaru Zumou,Ao Ashi,Baby Steps,Initial D,Welcome to the Ballroom|Ashita no Joe,Hanebado,Tsurune,Farewell My Dear Cramer,Ahiru no Sora,Cross Game,Touch
+Isekai anime>Sword Art Online=SAO,Re:Zero=Re Zero,Slime=That Time I Got Reincarnated as a Slime=Tensura|Overlord,Konosuba,Mushoku Tensei,No Game No Life|Shield Hero=Rising of the Shield Hero,Log Horizon,Inuyasha|Drifters,Gate,Grimgar,Saga of Tanya the Evil=Youjo Senki=Tanya,Digimon|Escaflowne,Fushigi Yugi,Ascendance of a Bookworm=Bookworm,The Eminence in Shadow=Eminence,Spider=So I'm a Spider So What|Restaurant to Another World,Isekai Ojisan=Uncle from Another World,Tsukimichi,Arifureta,Wise Man's Grandchild,Hell Mode
+Legendárny alebo bájny Pokémon>Mewtwo,Mew,Rayquaza|Lugia,Ho-Oh,Arceus,Articuno,Zapdos,Moltres|Groudon,Kyogre,Dialga,Palkia,Giratina,Celebi,Jirachi|Entei,Raikou,Suicune,Deoxys,Latias,Latios,Reshiram,Zekrom,Kyurem|Xerneas,Yveltal,Zygarde,Solgaleo,Lunala,Necrozma,Zacian,Zamazenta,Eternatus,Darkrai,Regigigas,Heatran,Cresselia|Koraidon,Miraidon,Calyrex,Terapagos,Regirock,Regice,Registeel,Tapu Koko,Cobalion,Terrakion,Virizion,Keldeo,Meloetta,Genesect,Victini,Shaymin,Manaphy,Uxie,Mesprit,Azelf,Hoopa,Volcanion,Magearna,Marshadow,Zeraora,Meltan,Melmetal,Glastrier,Spectrier,Kubfu,Urshifu,Zarude,Enamorus,Tornadus,Thundurus,Landorus
+Člen Karasuna (Haikyuu)>Hinata,Kageyama|Tsukishima=Tsukki,Nishinoya=Noya,Tanaka,Daichi=Sawamura|Sugawara=Suga,Asahi=Azumane,Yamaguchi|Ennoshita,Kiyoko=Shimizu,Yachi,Ukai,Takeda|Narita,Kinoshita|
+Postava zo Spy x Family>Anya,Loid=Twilight,Yor=Thorn Princess|Bond,Damian,Yuri|Becky,Franky,Fiona=Nightfall,Sylvia=Handler|Henderson,Martha,Emile,Ewen,Camilla|Dominic,Melinda,Donovan Desmond=Donovan|
+Bojovník zo Z (Dragon Ball)>Goku,Vegeta,Gohan,Piccolo|Krillin,Trunks,Goten|Tien=Tenshinhan,Yamcha,Android 18=18|Chiaotzu,Videl,Majin Buu=Buu|Yajirobe,Gotenks,Vegito,Gogeta,Uub|Kibito,Mr. Satan=Hercule,Pan
+Člen cechu Fairy Tail>Natsu,Lucy,Erza,Gray|Happy,Wendy,Gajeel,Makarov|Juvia,Mirajane,Laxus,Elfman,Levy|Cana,Gildarts,Lisanna,Carla=Charle|Freed,Bickslow,Evergreen,Romeo,Macao,Wakaba,Pantherlily=Lily|Mavis
+Postava z Tokyo Ghoul>Kaneki,Touka|Rize,Tsukiyama,Hide,Amon|Juuzou=Suzuya,Arima,Ayato,Hinami,Yoshimura|Uta,Yomo,Nishio,Shinohara,Mado,Akira,Jason=Yamori,Eto|Haise=Sasaki,Shirazu,Urie,Mutsuki,Saiko,Furuta|Kurona,Nashiro,Itori,Donato
+Člen Konoha 11 (Naruto)>Naruto,Sasuke,Sakura|Hinata,Shikamaru,Rock Lee=Lee|Neji,Kiba,Ino|Choji=Chouji|Shino,Tenten|
+Člen rodiny Zoldyck (Hunter x Hunter)>Killua,Illumi|Alluka,Silva|Zeno,Milluki|Kalluto,Kikyo|Maha,Nanika|
+Kapitán Gotei 13 (Bleach)>Byakuya,Kenpachi=Zaraki,Toshiro=Hitsugaya|Aizen,Yamamoto,Mayuri,Unohana|Kyoraku,Ukitake,Soi Fon=Soifon,Gin=Ichimaru|Komamura,Tosen,Shinji=Hirako,Kensei,Rose,Love|Urahara,Yoruichi,Isshin,Rukia|
+Postava z Neon Genesis Evangelion>Shinji,Asuka,Rei|Misato,Gendo,Kaworu|Ritsuko,Mari,Pen Pen|Toji,Kensuke,Hikari,Kaji|Fuyutsuki,Maya,Yui|Shigeru,Makoto,Kyoko
+Sailor bojovníčka (Sailor Moon)>Sailor Moon=Usagi,Sailor Mars=Rei Hino,Sailor Mercury=Ami|Sailor Jupiter=Makoto,Sailor Venus=Minako|Sailor Chibi Moon=Chibiusa|Sailor Uranus=Haruka,Sailor Neptune=Michiru,Sailor Pluto=Setsuna,Sailor Saturn=Hotaru|Sailor Star Fighter,Sailor Star Maker,Sailor Star Healer|Sailor Galaxia,Sailor Cosmos
+Hrdina triedy S (One Punch Man)>Genos,Tatsumaki|Bang=Silver Fang,King,Metal Bat|Atomic Samurai,Child Emperor,Flashy Flash,Watchdog Man|Superalloy Darkshine,Drive Knight,Pig God,Zombieman,Metal Knight|Tanktop Master,Puri-Puri Prisoner,Blast|
+Postava z Frieren>Frieren,Fern,Stark|Himmel,Heiter,Eisen|Ubel,Denken,Sein,Aura|Serie,Flamme,Land,Wirbel|Methode,Lernen,Linie,Lugner,Draht,Kanne,Lawine|Richter,Genau,Qual,Fritz,Laufen,Ehre
+Séria Gundam>Mobile Suit Gundam,Gundam Wing=Wing,Gundam 00=00|Iron-Blooded Orphans=IBO,Gundam SEED=SEED,Witch from Mercury|Zeta Gundam=Zeta,Gundam Unicorn=Unicorn,08th MS Team|G Gundam,Gundam X,ZZ Gundam,Char's Counterattack,Turn A Gundam|Victory Gundam,Gundam AGE,Reconguista,Hathaway,Thunderbolt,The Origin,Build Fighters|GQuuuuuuX,War in the Pocket,Stardust Memory,F91
+Stand z JoJo>Star Platinum,The World=Za Warudo|Crazy Diamond,Gold Experience,Killer Queen,Magician's Red|Hierophant Green,Silver Chariot,Hermit Purple,Sticky Fingers,King Crimson|Stone Free,Made in Heaven,Echoes,Heaven's Door,Purple Haze,Sex Pistols|Tusk,D4C=Dirty Deeds Done Dirt Cheap,Moody Blues,Aerosmith,Spice Girl,The Hand,Whitesnake,C-Moon|Weather Report,Soft & Wet=Soft and Wet,Wonder of U,Metallica,Black Sabbath,Harvest,Cream,Justice,Za Hando
+Postava zo Solo Leveling>Sung Jinwoo=Jinwoo=Jin-Woo,Igris,Beru|Cha Hae-In=Cha Haein=Haein,Yoo Jinho=Jinho,Thomas Andre|Go Gunhee,Baek Yoonho,Choi Jong-In,Woo Jinchul|Kaisel,Tusk,Iron,Tank,Hwang Dongsoo|Antares,Ashborn,Kamish,Sung Jinah,Song Chiyul,Liu Zhigang|Bellion,Esil,Yoo Soohyun,Lee Joohee
+Postava z Hunter x Hunter>Gon,Killua,Hisoka|Kurapika,Leorio,Netero,Chrollo|Meruem,Komugi,Biscuit=Bisky,Illumi,Ging|Neferpitou=Pitou,Knuckle,Kite,Morel,Pariston|Shoot,Youpi,Pouf,Cheadle,Palm,Wing,Zushi|Beyond Netero,Razor,Genthru,Tsezguerra,Ikalgo,Melody,Leol,Welfin,Hanzo`;
+</script>
+<script>{
+const $=q=>document.querySelector(q),el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.filter(x=>x!=null&&x!==false));return e};
+const norm=s=>String(s).normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g,'').replace(/^the/,'');
+const near=(a,b)=>{if(a[0]!==b[0]||Math.abs(a.length-b.length)>1)return false;let i=0;while(i<a.length&&a[i]===b[i])i++;const x=a.slice(i),y=b.slice(i);return x.slice(1)===y.slice(1)||x.slice(1)===y||x===y.slice(1)||(x[0]===y[1]&&x[1]===y[0]&&x.slice(2)===y.slice(2))};
+const PTS=[10,25,40,60,80,100],TN=['Bežná','Známa','Dobrá','Vzácna','Raritka','Legenda'],SQ=['⬛','⬜','🟩','🟦','🟪','🟧','🟨'],T=25,N=7;
+/* otázky: tier -> odpovede -> mená */
+const Q=DATA.trim().split('\n').map(l=>{const[q,t]=l.split('>');const a=[];t.split('|').forEach((g,ti)=>g.split(',').map(x=>x.trim()).filter(Boolean).forEach(x=>{const n=x.split('=').map(s=>s.trim());a.push({name:n[0],t:ti,keys:n.map(norm).filter(Boolean)})}));return{q,a}});
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+/* deň podľa miestneho dátumu; prvý diel 22. 12. 2026 */
+const now=new Date(),D0=Date.UTC(2026,11,22),DAY=Math.floor((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-D0)/864e5)+1;
+const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+function setFor(day){const per=Math.floor(Q.length/N),cyc=Math.floor((day-1)/per),k=(day-1)%per,r=rng(9173+cyc*7919),o=Q.map((_,i)=>i);for(let i=o.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[o[i],o[j]]=[o[j],o[i]]}return o.slice(k*N,k*N+N)}
+function match(q,x){const w=norm(x);if(!w)return null;const ws=String(x).split(/[\s\-]+/).map(norm).filter(s=>s.length>=4),A=Q[q].a;
+ return A.find(a=>a.keys.includes(w))||A.find(a=>a.keys.some(k=>k.length>5&&w.length>5&&near(w,k)))||A.find(a=>a.keys.some(k=>k.length>=4&&ws.includes(k)))||null}
+let mode='day',set=[],st=null;const KEY=()=>'veza-'+DAY;
+const app=$('#app'),hero=$('#hero');
+function tower(){let s='<defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#3b2f73"/><stop offset=".5" stop-color="#55449c"/><stop offset="1" stop-color="#2d2360"/></linearGradient></defs>';
+ for(let i=0;i<40;i++)s+=`<circle cx="${(i*53)%200}" cy="${(i*97)%420}" r="${i%5?.8:1.6}" fill="#fff" opacity=".7"/>`;
+ s+='<circle cx="160" cy="70" r="22" fill="#fff4c9"/><circle cx="152" cy="64" r="22" fill="#0b0820" opacity=".0"/>';
+ s+='<path d="M60 700V120l40-50 40 50v580z" fill="url(#g)"/><path d="M48 128l52-66 52 66z" fill="#ff4d6d"/>';
+ for(let f=0;f<70;f++){const y=690-f*8.1;s+=`<path d="M60 ${y}h80" stroke="#2a215a" stroke-width="1"/>`;if(f%2==0)s+=`<rect x="${f%4?78:112}" y="${y-6}" width="8" height="4" rx="1" fill="#ffd866" opacity="${f%3?.9:.4}"/>`}
+ s+='<path d="M0 700v-40q50-20 100-6t100-8v54z" fill="#1d6b52"/><path d="M0 700v-20q60-14 120-2t80-4v26z" fill="#124536"/>';$('#tw').innerHTML=s}
+function climb(p){const f=Math.round(p/10);hero.style.bottom=`calc(${(16+f/70*72).toFixed(1)}% )`;$('#fl').textContent=f?`${f}. poschodie`:'Prízemie'}
+const dots=()=>el('div',{className:'dots'},...set.map((_,i)=>{const r=st.r[i],d=el('span');if(r){d.className='t'+(r.t+1)}if(i===st.i&&!st.done)d.style.borderColor='var(--y)';return d}));
+const total=()=>st.r.reduce((n,r)=>n+(r?.p||0),0);
+function home(){const s=ls.get('veza-stat')||{st:0,best:0,last:0,n:0},done=ls.get(KEY())?.done;app.replaceChildren(
+ el('div',{className:'top'},el('a',{href:'../',textContent:'← Game Kasv'}),el('span',{className:'sub',textContent:`Deň ${DAY}`})),el('h1',{textContent:'Anime Veža'}),
+ el('p',{textContent:'Každý deň 7 anime otázok, rovnakých pre všetkých. Na každú máš 25 sekúnd. Čím vzácnejšia správna odpoveď, tým viac bodov a vyššie vystúpiš.'}),
+ el('div',{className:'tiers'},...TN.map((n,i)=>el('div',{className:'t'+(i+1)},n,el('br'),PTS[i]+' b.'))),
+ el('p',{className:'sub',textContent:'Napríklad pri Hashira z Demon Slayer je Rengoku bežná odpoveď, ale Obanai je raritka. Zlú odpoveď môžeš skúsiť znova, kým beží čas.'}),
+ done?el('button',{className:'go',textContent:'Pozrieť dnešný výsledok',onclick:()=>{start('day');}}):el('button',{className:'go',textContent:'Začať dnešný výstup',onclick:()=>start('day')}),
+ el('button',{textContent:'Tréning s náhodnými otázkami',onclick:()=>start('train')}),
+ el('div',{className:'stat'},el('div',{},el('b',{textContent:s.st}),'dní v rade'),el('div',{},el('b',{textContent:s.best}),'najlepší výsledok'),el('div',{},el('b',{textContent:s.n}),'odohraných dní')),
+ el('p',{className:'sub',textContent:'Vzácnosť odpovedí odhadujeme podľa toho, ako známa je postava či vec, nie podľa odpovedí hráčov.'}));climb(done?ls.get(KEY()).r.reduce((n,r)=>n+(r?.p||0),0):0)}
+function start(m){mode=m;if(m==='day'){set=setFor(DAY);st=ls.get(KEY());if(!st||st.set?.join()!==set.join())st={set,i:0,r:[],done:false};if(st.cur){st.r[st.i]={p:0,t:-1,a:null,w:[]};st.i++;st.cur=0}if(st.i>=N)st.done=true;save()}
+ else{const o=Q.map((_,i)=>i).sort(()=>Math.random()-.5);set=o.slice(0,N);st={set,i:0,r:[],done:false}}
+ st.done?result():ask()}
+const save=()=>{if(mode==='day')ls.set(KEY(),st)};
+let tm,left;
+function ask(){const q=Q[set[st.i]],inp=el('input',{id:'ans',autocomplete:'off',placeholder:'Tvoja odpoveď',maxLength:60}),fb=el('div',{id:'fb'}),bar=el('i'),wr=[];st.cur=1;save();
+ const f=el('form',{className:'row',onsubmit(e){e.preventDefault();const x=inp.value.trim();if(!x)return;const a=match(set[st.i],x);if(a){end({p:PTS[a.t],t:a.t,a:a.name,w:wr})}else{wr.push(x);inp.value='';f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake');fb.replaceChildren(el('span',{className:'tag t0',textContent:'Toto nepoznám'}),el('span',{className:'sub',textContent:'Skús niečo iné.'}))}}},inp,el('button',{className:'go',textContent:'Odoslať'}));
+ app.replaceChildren(el('div',{className:'top'},el('span',{className:'sub',textContent:mode==='day'?`Deň ${DAY} · otázka ${st.i+1} z ${N}`:`Tréning · otázka ${st.i+1} z ${N}`}),el('b',{id:'tl'})),dots(),el('p',{className:'sub',textContent:'Napíš jedno:'}),el('p',{className:'q',textContent:q.q}),el('div',{className:'bar'},bar),f,fb,el('button',{textContent:'Neviem, preskočiť',onclick:()=>end({p:0,t:-1,a:null,w:wr})}));
+ inp.focus();left=T;const t0=Date.now();clearInterval(tm);const tick=()=>{left=T-(Date.now()-t0)/1000;bar.style.width=Math.max(0,left/T*100)+'%';$('#tl').textContent=Math.ceil(Math.max(0,left))+' s';if(left<=0)end({p:0,t:-1,a:null,w:wr})};tick();tm=setInterval(tick,200)}
+function end(r){clearInterval(tm);st.r[st.i]=r;st.cur=0;const q=Q[set[st.i]];st.i++;if(st.i>=N)st.done=true;save();climb(total());
+ const best=[...q.a].sort((a,b)=>b.t-a.t).slice(0,3).map(a=>a.name).join(', ');
+ app.replaceChildren(el('div',{className:'top'},el('span',{className:'sub',textContent:`Otázka ${st.i} z ${N}`})),dots(),el('p',{className:'q',textContent:q.q}),
+  r.a?el('div',{id:'fb'},el('span',{className:'tag t'+(r.t+1),textContent:`${TN[r.t]} · +${r.p} b.`}),el('b',{textContent:r.a})):el('div',{id:'fb'},el('span',{className:'tag t0',textContent:'0 b.'}),el('span',{textContent:'Čas vypršal alebo si preskočil.'})),
+  el('p',{className:'sub',textContent:'Legendy by boli napríklad: '+best}),el('button',{className:'go',id:'nx',textContent:st.done?'Výsledok':'Ďalšia otázka',onclick:()=>st.done?result():ask()}));$('#nx').focus();
+ if(st.done&&mode==='day')stats()}
+function stats(){const s=ls.get('veza-stat')||{st:0,best:0,last:0,n:0};if(s.last===DAY)return;s.st=s.last===DAY-1?s.st+1:1;s.last=DAY;s.n++;s.best=Math.max(s.best,total());ls.set('veza-stat',s)}
+function result(){const p=total(),fl=Math.round(p/10),txt=`Anime Veža · deň ${DAY}\n${p} b. · ${fl}. poschodie\n${st.r.map(r=>SQ[(r?.t??-1)+1]).join('')}\ngame-kasv.github.io/anime/`;climb(p);
+ const cp=el('button',{className:'go',textContent:'Kopírovať výsledok pre kamarátov',async onclick(){try{await navigator.clipboard.writeText(txt);cp.textContent='Skopírované!'}catch{cp.textContent='Označ text nižšie a skopíruj ho'}}});
+ app.replaceChildren(el('div',{className:'top'},el('a',{href:'../',textContent:'← Game Kasv'}),el('span',{className:'sub',textContent:mode==='day'?`Deň ${DAY}`:'Tréning'})),
+  el('h2',{textContent:mode==='day'?'Dnešný výstup':'Tréning hotový'}),el('div',{className:'big',textContent:p+' b.'}),el('p',{textContent:`Vystúpil si na ${fl}. poschodie zo 70.`}),dots(),
+  el('div',{className:'res'},...set.map((qi,i)=>{const r=st.r[i]||{p:0,t:-1},q=Q[qi],lg=q.a.filter(a=>a.t===Math.max(...q.a.map(x=>x.t))).slice(0,3).map(a=>a.name).join(', ');return el('div',{},el('span',{className:'tag t'+(r.t+1),textContent:r.p+' b.'}),el('b',{textContent:q.q}),el('span',{textContent:r.a||'–'}),el('small',{textContent:'Najvzácnejšie: '+lg}))})),
+  mode==='day'&&cp,mode==='day'&&el('pre',{textContent:txt,style:'white-space:pre-wrap;margin:0;background:#0b0820;padding:12px;border-radius:12px'}),
+  el('p',{className:'sub',textContent:mode==='day'?'Nové otázky budú zajtra o polnoci.':''}),el('button',{textContent:mode==='day'?'Tréning s náhodnými otázkami':'Ešte raz',onclick:()=>start('train')}),el('button',{textContent:'Späť',onclick:home}))}
+tower();home()
+}</script></body></html>
