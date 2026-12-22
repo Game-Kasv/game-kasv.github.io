@@ -84,7 +84,7 @@ Gundam series>Mobile Suit Gundam,Gundam Wing=Wing,Gundam 00=00|Iron-Blooded Orph
 JoJo Stand>Star Platinum,The World=Za Warudo|Crazy Diamond,Gold Experience,Killer Queen,Magician's Red|Hierophant Green,Silver Chariot,Hermit Purple,Sticky Fingers,King Crimson|Stone Free,Made in Heaven,Echoes,Heaven's Door,Purple Haze,Sex Pistols|Tusk,D4C=Dirty Deeds Done Dirt Cheap,Moody Blues,Aerosmith,Spice Girl,The Hand,Whitesnake,C-Moon|Weather Report,Soft & Wet=Soft and Wet,Wonder of U,Metallica,Black Sabbath,Harvest,Cream,Justice,Za Hando
 Solo Leveling character>Sung Jinwoo=Jinwoo=Jin-Woo,Igris,Beru|Cha Hae-In=Cha Haein=Haein,Yoo Jinho=Jinho,Thomas Andre|Go Gunhee,Baek Yoonho,Choi Jong-In,Woo Jinchul|Kaisel,Tusk,Iron,Tank,Hwang Dongsoo|Antares,Ashborn,Kamish,Sung Jinah,Song Chiyul,Liu Zhigang|Bellion,Esil,Yoo Soohyun,Lee Joohee
 Hunter x Hunter character>Gon,Killua,Hisoka|Kurapika,Leorio,Netero,Chrollo|Meruem,Komugi,Biscuit=Bisky,Illumi,Ging|Neferpitou=Pitou,Knuckle,Kite,Morel,Pariston|Shoot,Youpi,Pouf,Cheadle,Palm,Wing,Zushi|Beyond Netero,Razor,Genthru,Tsezguerra,Ikalgo,Melody,Leol,Welfin,Hanzo`;
-</script>
+</script><script>const ADM={"pub":"BPKuefYtrbs/HAF3n2PCcpfhM6w1IZpd7rEvB9nd6CsrSp0CCQT1k7i2v5Jt8V3dO8wgFxGmUbBzTF0m0BwAhCs=","salt":"MQxrPLR98/+b6mHdbx1IdQ==","iv":"NbWw2BQJSz/juIGW","box":"+l9ZtgwH2pQ8cYJHe64Eat3VVFsg6DK7qIeb3XUmylX6QEiGb3r2vczHUaeMWYDpTiqysHO/3rOZghjdjJKb4EOA7Qu8hj+TSqWHnDT8EoA25muapP39fjHnMvXOCLMfnJZRgfVBe6ddpnkCmRU4CetsW/vPBpAQAdeTeBAJGpfbO0iqVRxuJZ//rCCmIRNguVzPIu1BKiU71Q=="};</script>
 <script>{
 const $=q=>document.querySelector(q),el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.filter(x=>x!=null&&x!==false));return e};
 const norm=s=>String(s).normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g,'').replace(/^the/,'');
@@ -99,7 +99,7 @@ const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t
 function setFor(day){const per=Math.floor(Q.length/N),cyc=Math.floor((day-1)/per),k=(day-1)%per,r=rng(9173+cyc*7919),o=Q.map((_,i)=>i);for(let i=o.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[o[i],o[j]]=[o[j],o[i]]}return o.slice(k*N,k*N+N)}
 function match(q,x){const w=norm(x);if(!w)return null;const ws=String(x).split(/[\s\-]+/).map(norm).filter(s=>s.length>=4),A=Q[q].a;
  return A.find(a=>a.keys.includes(w))||A.find(a=>a.keys.some(k=>k.length>5&&w.length>5&&near(w,k)))||A.find(a=>a.keys.some(k=>k.length>=4&&ws.includes(k)))||null}
-let mode='day',set=[],st=null;const KEY=()=>'veza-'+DAY;
+let mode='day',set=[],st=null,VD=DAY,ADMK=null;const KEY=()=>'veza-'+VD;
 const app=$('#app'),hero=$('#hero');
 function tower(){let s='<defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#3b2f73"/><stop offset=".5" stop-color="#55449c"/><stop offset="1" stop-color="#2d2360"/></linearGradient></defs>';
  for(let i=0;i<40;i++)s+=`<circle cx="${(i*53)%200}" cy="${(i*97)%420}" r="${i%5?.8:1.6}" fill="#fff" opacity=".7"/>`;
@@ -110,23 +110,39 @@ function tower(){let s='<defs><linearGradient id="g" x1="0" x2="1"><stop offset=
 function climb(p){const f=Math.round(p/10);hero.style.bottom=`calc(${(16+f/70*72).toFixed(1)}% )`;$('#fl').textContent=f?`${f}. poschodie`:'Prízemie'}
 const dots=()=>el('div',{className:'dots'},...set.map((_,i)=>{const r=st.r[i],d=el('span');if(r){d.className='t'+(r.t+1)}if(i===st.i&&!st.done)d.style.borderColor='var(--y)';return d}));
 const total=()=>st.r.reduce((n,r)=>n+(r?.p||0),0);
+const dstr=d=>new Date(D0+(d-1)*864e5).toLocaleDateString('sk-SK',{timeZone:'UTC',day:'numeric',month:'numeric',year:'numeric'});
+function admBox(){if(!ADMK)return el('button',{id:'adm',textContent:'Admin: hrať iné dni',onclick:admLogin,style:'justify-self:start;min-height:40px;font-size:14px;opacity:.75'});
+ const go=d=>{VD=Math.max(1,d);home()},inp=el('input',{type:'number',min:1,value:VD,style:'width:110px',ariaLabel:'Číslo dňa',onchange:()=>go(+inp.value||1)});
+ return el('div',{className:'card',style:'padding:14px;gap:10px;border-color:var(--y)'},el('b',{textContent:'Admin · výber dňa'}),
+  el('div',{className:'row',style:'flex-wrap:wrap;align-items:center'},el('button',{textContent:'◀',onclick:()=>go(VD-1),ariaLabel:'Predchádzajúci deň'}),inp,el('button',{textContent:'▶',onclick:()=>go(VD+1),ariaLabel:'Ďalší deň'}),VD!==DAY&&el('button',{textContent:'Dnes',onclick:()=>go(DAY)})),
+  el('span',{className:'sub',textContent:`Deň ${VD} = ${dstr(VD)}${VD>DAY?' (budúci)':VD<DAY?' (minulý)':' (dnes)'}. Iné dni sa nepočítajú do série.`}),
+  ls.get(KEY())?.done&&el('button',{textContent:'Hrať tento deň znova',onclick:()=>{try{localStorage.removeItem(KEY())}catch{}home()}}))}
+function admLogin(){const i=el('input',{type:'password',placeholder:'Admin kód',autocomplete:'off',ariaLabel:'Admin kód'}),m=el('p',{className:'sub'}),
+ f=el('form',{className:'card',style:'padding:14px;gap:10px',async onsubmit(e){e.preventDefault();m.textContent='Overujem…';try{ADMK=await unlock(i.value);await keep(ADMK);home()}catch{m.textContent='Nesprávny kód.'}}},el('b',{textContent:'Prihlásenie admina'}),el('div',{className:'row'},i,el('button',{className:'go',textContent:'Prihlásiť'})),m);
+ app.querySelector('#adm').replaceWith(f);i.focus()}
+async function unlock(code){const raw=code.toUpperCase().replace(/[^A-Z0-9]/g,''),S=crypto.subtle,un=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0)),en=x=>new TextEncoder().encode(x);
+ const k=await S.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:un(ADM.salt),iterations:300000},await S.importKey('raw',en(raw),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['decrypt']);
+ return S.importKey('pkcs8',await S.decrypt({name:'AES-GCM',iv:un(ADM.iv)},k,un(ADM.box)),{name:'ECDSA',namedCurve:'P-256'},false,['sign'])}
+/* rovnaké úložisko ako hlavná hra: kto je admin tam, je admin aj tu */
+const idb=f=>new Promise((ok,no)=>{try{const q=indexedDB.open('hadajkto',2);q.onupgradeneeded=()=>{for(const n of['p','c','k'])if(!q.result.objectStoreNames.contains(n))q.result.createObjectStore(n)};q.onerror=()=>no(q.error);q.onsuccess=()=>{const t=q.result.transaction('k','readwrite'),r=f(t.objectStore('k'));t.oncomplete=()=>{q.result.close();ok(r?.result)};t.onerror=()=>no(t.error)}}catch(e){no(e)}});
+const keep=k=>idb(o=>o.put(k,'key')).catch(()=>{});
 function home(){const s=ls.get('veza-stat')||{st:0,best:0,last:0,n:0},done=ls.get(KEY())?.done;app.replaceChildren(
- el('div',{className:'top'},el('a',{href:'../',textContent:'← Game Kasv'}),el('span',{className:'sub',textContent:`Deň ${DAY}`})),el('h1',{textContent:'Anime Veža'}),
+ el('div',{className:'top'},el('a',{href:'../',textContent:'← Game Kasv'}),el('span',{className:'sub',textContent:`Deň ${VD}`})),el('h1',{textContent:'Anime Veža'}),
  el('p',{textContent:'Každý deň 7 anime otázok, rovnakých pre všetkých. Na každú máš 25 sekúnd. Čím vzácnejšia správna odpoveď, tým viac bodov a vyššie vystúpiš.'}),
  el('div',{className:'tiers'},...TN.map((n,i)=>el('div',{className:'t'+(i+1)},n,el('br'),PTS[i]+' b.'))),
  el('p',{className:'sub',textContent:'Napríklad pri otázke Demon Slayer Hashira je Rengoku bežná odpoveď, ale Obanai je raritka. Zlú odpoveď môžeš skúsiť znova, kým beží čas.'}),
- done?el('button',{className:'go',textContent:'Pozrieť dnešný výsledok',onclick:()=>{start('day');}}):el('button',{className:'go',textContent:'Začať dnešný výstup',onclick:()=>start('day')}),
+ admBox(),done?el('button',{className:'go',textContent:VD===DAY?'Pozrieť dnešný výsledok':'Pozrieť výsledok tohto dňa',onclick:()=>{start('day');}}):el('button',{className:'go',textContent:VD===DAY?'Začať dnešný výstup':`Začať výstup dňa ${VD}`,onclick:()=>start('day')}),
  el('button',{textContent:'Tréning s náhodnými otázkami',onclick:()=>start('train')}),
  el('div',{className:'stat'},el('div',{},el('b',{textContent:s.st}),'dní v rade'),el('div',{},el('b',{textContent:s.best}),'najlepší výsledok'),el('div',{},el('b',{textContent:s.n}),'odohraných dní')),
  el('p',{className:'sub',textContent:'Vzácnosť odpovedí odhadujeme podľa toho, ako známa je postava či vec, nie podľa odpovedí hráčov.'}));climb(done?ls.get(KEY()).r.reduce((n,r)=>n+(r?.p||0),0):0)}
-function start(m){mode=m;if(m==='day'){set=setFor(DAY);st=ls.get(KEY());if(!st||st.set?.join()!==set.join())st={set,i:0,r:[],done:false};if(st.cur){st.r[st.i]={p:0,t:-1,a:null,w:[]};st.i++;st.cur=0}if(st.i>=N)st.done=true;save()}
+function start(m){mode=m;if(m==='day'){set=setFor(VD);st=ls.get(KEY());if(!st||st.set?.join()!==set.join())st={set,i:0,r:[],done:false};if(st.cur){st.r[st.i]={p:0,t:-1,a:null,w:[]};st.i++;st.cur=0}if(st.i>=N)st.done=true;save()}
  else{const o=Q.map((_,i)=>i).sort(()=>Math.random()-.5);set=o.slice(0,N);st={set,i:0,r:[],done:false}}
  st.done?result():ask()}
 const save=()=>{if(mode==='day')ls.set(KEY(),st)};
 let tm,left;
 function ask(){const q=Q[set[st.i]],inp=el('input',{id:'ans',autocomplete:'off',placeholder:'Tvoja odpoveď',maxLength:60}),fb=el('div',{id:'fb'}),bar=el('i'),wr=[];st.cur=1;save();
  const f=el('form',{className:'row',onsubmit(e){e.preventDefault();const x=inp.value.trim();if(!x)return;const a=match(set[st.i],x);if(a){end({p:PTS[a.t],t:a.t,a:a.name,w:wr})}else{wr.push(x);inp.value='';f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake');fb.replaceChildren(el('span',{className:'tag t0',textContent:'Toto nepoznám'}),el('span',{className:'sub',textContent:'Skús niečo iné.'}))}}},inp,el('button',{className:'go',textContent:'Odoslať'}));
- app.replaceChildren(el('div',{className:'top'},el('span',{className:'sub',textContent:mode==='day'?`Deň ${DAY} · otázka ${st.i+1} z ${N}`:`Tréning · otázka ${st.i+1} z ${N}`}),el('b',{id:'tl'})),dots(),el('p',{className:'q',textContent:q.q}),el('div',{className:'bar'},bar),f,fb,el('button',{textContent:'Neviem, preskočiť',onclick:()=>end({p:0,t:-1,a:null,w:wr})}));
+ app.replaceChildren(el('div',{className:'top'},el('span',{className:'sub',textContent:mode==='day'?`Deň ${VD} · otázka ${st.i+1} z ${N}`:`Tréning · otázka ${st.i+1} z ${N}`}),el('b',{id:'tl'})),dots(),el('p',{className:'q',textContent:q.q}),el('div',{className:'bar'},bar),f,fb,el('button',{textContent:'Neviem, preskočiť',onclick:()=>end({p:0,t:-1,a:null,w:wr})}));
  inp.focus();left=T;const t0=Date.now();clearInterval(tm);const tick=()=>{left=T-(Date.now()-t0)/1000;bar.style.width=Math.max(0,left/T*100)+'%';$('#tl').textContent=Math.ceil(Math.max(0,left))+' s';if(left<=0)end({p:0,t:-1,a:null,w:wr})};tick();tm=setInterval(tick,200)}
 function end(r){clearInterval(tm);st.r[st.i]=r;st.cur=0;const q=Q[set[st.i]];st.i++;if(st.i>=N)st.done=true;save();climb(total());
  const best=[...q.a].sort((a,b)=>b.t-a.t).slice(0,3).map(a=>a.name).join(', ');
@@ -134,13 +150,13 @@ function end(r){clearInterval(tm);st.r[st.i]=r;st.cur=0;const q=Q[set[st.i]];st.
   r.a?el('div',{id:'fb'},el('span',{className:'tag t'+(r.t+1),textContent:`${TN[r.t]} · +${r.p} b.`}),el('b',{textContent:r.a})):el('div',{id:'fb'},el('span',{className:'tag t0',textContent:'0 b.'}),el('span',{textContent:'Čas vypršal alebo si preskočil.'})),
   el('p',{className:'sub',textContent:'Legendy by boli napríklad: '+best}),el('button',{className:'go',id:'nx',textContent:st.done?'Výsledok':'Ďalšia otázka',onclick:()=>st.done?result():ask()}));$('#nx').focus();
  if(st.done&&mode==='day')stats()}
-function stats(){const s=ls.get('veza-stat')||{st:0,best:0,last:0,n:0};if(s.last===DAY)return;s.st=s.last===DAY-1?s.st+1:1;s.last=DAY;s.n++;s.best=Math.max(s.best,total());ls.set('veza-stat',s)}
-function result(){const p=total(),fl=Math.round(p/10),txt=`Anime Veža · deň ${DAY}\n${p} b. · ${fl}. poschodie\n${st.r.map(r=>SQ[(r?.t??-1)+1]).join('')}\ngame-kasv.github.io/anime/`;climb(p);
+function stats(){if(VD!==DAY)return;const s=ls.get('veza-stat')||{st:0,best:0,last:0,n:0};if(s.last===DAY)return;s.st=s.last===DAY-1?s.st+1:1;s.last=DAY;s.n++;s.best=Math.max(s.best,total());ls.set('veza-stat',s)}
+function result(){const p=total(),fl=Math.round(p/10),txt=`Anime Veža · deň ${VD}\n${p} b. · ${fl}. poschodie\n${st.r.map(r=>SQ[(r?.t??-1)+1]).join('')}\ngame-kasv.github.io/anime/`;climb(p);
  const cp=el('button',{className:'go',textContent:'Kopírovať výsledok pre kamarátov',async onclick(){try{await navigator.clipboard.writeText(txt);cp.textContent='Skopírované!'}catch{cp.textContent='Označ text nižšie a skopíruj ho'}}});
- app.replaceChildren(el('div',{className:'top'},el('a',{href:'../',textContent:'← Game Kasv'}),el('span',{className:'sub',textContent:mode==='day'?`Deň ${DAY}`:'Tréning'})),
+ app.replaceChildren(el('div',{className:'top'},el('a',{href:'../',textContent:'← Game Kasv'}),el('span',{className:'sub',textContent:mode==='day'?`Deň ${VD}`:'Tréning'})),
   el('h2',{textContent:mode==='day'?'Dnešný výstup':'Tréning hotový'}),el('div',{className:'big',textContent:p+' b.'}),el('p',{textContent:`Vystúpil si na ${fl}. poschodie zo 70.`}),dots(),
   el('div',{className:'res'},...set.map((qi,i)=>{const r=st.r[i]||{p:0,t:-1},q=Q[qi],lg=q.a.filter(a=>a.t===Math.max(...q.a.map(x=>x.t))).slice(0,3).map(a=>a.name).join(', ');return el('div',{},el('span',{className:'tag t'+(r.t+1),textContent:r.p+' b.'}),el('b',{textContent:q.q}),el('span',{textContent:r.a||'–'}),el('small',{textContent:'Najvzácnejšie: '+lg}))})),
   mode==='day'&&cp,mode==='day'&&el('pre',{textContent:txt,style:'white-space:pre-wrap;margin:0;background:#0b0820;padding:12px;border-radius:12px'}),
-  el('p',{className:'sub',textContent:mode==='day'?'Nové otázky budú zajtra o polnoci.':''}),el('button',{textContent:mode==='day'?'Tréning s náhodnými otázkami':'Ešte raz',onclick:()=>start('train')}),el('button',{textContent:'Späť',onclick:home}))}
-tower();home()
+  el('p',{className:'sub',textContent:mode==='day'?(VD===DAY?'Nové otázky budú zajtra o polnoci.':'Toto bol iný deň, do série dní sa nepočíta.'):''}),el('button',{textContent:mode==='day'?'Tréning s náhodnými otázkami':'Ešte raz',onclick:()=>start('train')}),el('button',{textContent:'Späť',onclick:home}))}
+tower();home();idb(o=>o.get('key')).then(k=>{if(k&&!ADMK){ADMK=k;home()}}).catch(()=>{})
 }</script></body></html>
