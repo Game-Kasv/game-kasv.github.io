@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Anime Veža</title>
-<meta name="claude:search" content="Denná anime kvízová hra: každý deň sedem otázok a za vzácnejšiu správnu odpoveď viac bodov. Hráč stúpa nočnou vežou, poschodie za každých desať bodov. Výsledok sa dá skopírovať a porovnať s kamarátmi.">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Anime Tower</title>
+<meta name="claude:search" content="A daily anime quiz: seven prompts a day, and rarer correct answers score more. You climb a night tower one floor per ten points, then copy your result to compare with friends.">
 <link rel="icon" href="../icon-32.png"><meta name="theme-color" content="#14102a">
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -37,8 +37,8 @@ button{font-weight:700;cursor:pointer}button:hover{filter:brightness(1.15)}:focu
 .stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}.stat b{display:block;font-size:26px;color:var(--y)}
 @media(max-width:720px){.wrap{grid-template-columns:minmax(0,1fr)}#tower{min-height:260px;order:-1}h1{font-size:38px}.q{font-size:22px}}
 </style>
-<div class="wrap"><main class="card" id="app"><div class="top"><a href="../">← Game Kasv</a><span class="sub" id="day"></span></div><h1>Anime Veža</h1><p class="sub">Načítavam…</p></main>
-<aside id="tower" aria-label="Veža"><svg viewBox="0 0 200 700" preserveAspectRatio="none" aria-hidden="true" id="tw"></svg><div id="fl"></div><svg id="hero" viewBox="0 0 34 40" aria-hidden="true"><circle cx="17" cy="10" r="8" fill="#f2c9a0"/><path d="M8 9q0-9 9-9t9 9l-3-2-6 3-6-3z" fill="#ff4d6d"/><path d="M7 40l3-21h14l3 21z" fill="#ffd32a"/><circle cx="14" cy="11" r="1.4" fill="#14102a"/><circle cx="20" cy="11" r="1.4" fill="#14102a"/></svg></aside></div>
+<div class="wrap"><main class="card" id="app"><div class="top"><a href="../">← Game Kasv</a><span class="sub" id="day"></span></div><h1>Anime Tower</h1><p class="sub">Loading…</p></main>
+<aside id="tower" aria-label="Tower"><svg viewBox="0 0 200 700" preserveAspectRatio="none" aria-hidden="true" id="tw"></svg><div id="fl"></div><svg id="hero" viewBox="0 0 34 40" aria-hidden="true"><circle cx="17" cy="10" r="8" fill="#f2c9a0"/><path d="M8 9q0-9 9-9t9 9l-3-2-6 3-6-3z" fill="#ff4d6d"/><path d="M7 40l3-21h14l3 21z" fill="#ffd32a"/><circle cx="14" cy="11" r="1.4" fill="#14102a"/><circle cx="20" cy="11" r="1.4" fill="#14102a"/></svg></aside></div>
 <script>const DATA=`Straw Hat Pirates crew member (One Piece)>Luffy,Zoro,Nami,Sanji|Usopp,Chopper|Robin=Nico Robin,Franky|Brook|Jinbe=Jimbei=Jinbei|
 Demon Slayer Hashira>Rengoku|Giyu=Giyuu=Tomioka,Shinobu=Kocho|Tengen=Uzui,Mitsuri=Kanroji|Muichiro=Tokito,Sanemi=Shinazugawa|Gyomei=Himejima,Obanai=Iguro|Kanae
 Akatsuki member (Naruto)>Itachi,Pain=Pein=Nagato|Deidara,Kisame,Sasori|Hidan,Kakuzu,Konan,Tobi=Obito|Zetsu|Orochimaru|Yahiko
@@ -89,7 +89,7 @@ Hunter x Hunter character>Gon,Killua,Hisoka|Kurapika,Leorio,Netero,Chrollo|Merue
 const $=q=>document.querySelector(q),el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.filter(x=>x!=null&&x!==false));return e};
 const norm=s=>String(s).normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g,'').replace(/^the/,'');
 const near=(a,b)=>{if(a[0]!==b[0]||Math.abs(a.length-b.length)>1)return false;let i=0;while(i<a.length&&a[i]===b[i])i++;const x=a.slice(i),y=b.slice(i);return x.slice(1)===y.slice(1)||x.slice(1)===y||x===y.slice(1)||(x[0]===y[1]&&x[1]===y[0]&&x.slice(2)===y.slice(2))};
-const PTS=[10,25,40,60,80,100],TN=['Bežná','Známa','Dobrá','Vzácna','Raritka','Legenda'],SQ=['⬛','⬜','🟩','🟦','🟪','🟧','🟨'],T=25,N=7;
+const PTS=[10,25,40,60,80,100],TN=['Common','Known','Good','Rare','Very rare','Legend'],SQ=['⬛','⬜','🟩','🟦','🟪','🟧','🟨'],T=25,N=7;
 /* otázky: tier -> odpovede -> mená */
 const Q=DATA.trim().split('\n').map(l=>{const[q,t]=l.split('>');const a=[];t.split('|').forEach((g,ti)=>g.split(',').map(x=>x.trim()).filter(Boolean).forEach(x=>{const n=x.split('=').map(s=>s.trim());a.push({name:n[0],t:ti,keys:n.map(norm).filter(Boolean)})}));return{q,a}});
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
@@ -107,18 +107,18 @@ function tower(){let s='<defs><linearGradient id="g" x1="0" x2="1"><stop offset=
  s+='<path d="M60 700V120l40-50 40 50v580z" fill="url(#g)"/><path d="M48 128l52-66 52 66z" fill="#ff4d6d"/>';
  for(let f=0;f<70;f++){const y=690-f*8.1;s+=`<path d="M60 ${y}h80" stroke="#2a215a" stroke-width="1"/>`;if(f%2==0)s+=`<rect x="${f%4?78:112}" y="${y-6}" width="8" height="4" rx="1" fill="#ffd866" opacity="${f%3?.9:.4}"/>`}
  s+='<path d="M0 700v-40q50-20 100-6t100-8v54z" fill="#1d6b52"/><path d="M0 700v-20q60-14 120-2t80-4v26z" fill="#124536"/>';$('#tw').innerHTML=s}
-function climb(p){const f=Math.round(p/10);hero.style.bottom=`calc(${(16+f/70*72).toFixed(1)}% )`;$('#fl').textContent=f?`${f}. poschodie`:'Prízemie'}
+function climb(p){const f=Math.round(p/10);hero.style.bottom=`calc(${(16+f/70*72).toFixed(1)}% )`;$('#fl').textContent=f?`Floor ${f}`:'Ground floor'}
 const dots=()=>el('div',{className:'dots'},...set.map((_,i)=>{const r=st.r[i],d=el('span');if(r){d.className='t'+(r.t+1)}if(i===st.i&&!st.done)d.style.borderColor='var(--y)';return d}));
 const total=()=>st.r.reduce((n,r)=>n+(r?.p||0),0);
-const dstr=d=>new Date(D0+(d-1)*864e5).toLocaleDateString('sk-SK',{timeZone:'UTC',day:'numeric',month:'numeric',year:'numeric'});
-function admBox(){if(!ADMK)return el('button',{id:'adm',textContent:'Admin: hrať iné dni',onclick:admLogin,style:'justify-self:start;min-height:40px;font-size:14px;opacity:.75'});
- const go=d=>{VD=Math.max(1,d);home()},inp=el('input',{type:'number',min:1,value:VD,style:'width:110px',ariaLabel:'Číslo dňa',onchange:()=>go(+inp.value||1)});
- return el('div',{className:'card',style:'padding:14px;gap:10px;border-color:var(--y)'},el('b',{textContent:'Admin · výber dňa'}),
-  el('div',{className:'row',style:'flex-wrap:wrap;align-items:center'},el('button',{textContent:'◀',onclick:()=>go(VD-1),ariaLabel:'Predchádzajúci deň'}),inp,el('button',{textContent:'▶',onclick:()=>go(VD+1),ariaLabel:'Ďalší deň'}),VD!==DAY&&el('button',{textContent:'Dnes',onclick:()=>go(DAY)})),
-  el('span',{className:'sub',textContent:`Deň ${VD} = ${dstr(VD)}${VD>DAY?' (budúci)':VD<DAY?' (minulý)':' (dnes)'}. Iné dni sa nepočítajú do série.`}),
-  ls.get(KEY())?.done&&el('button',{textContent:'Hrať tento deň znova',onclick:()=>{try{localStorage.removeItem(KEY())}catch{}home()}}))}
-function admLogin(){const i=el('input',{type:'password',placeholder:'Admin kód',autocomplete:'off',ariaLabel:'Admin kód'}),m=el('p',{className:'sub'}),
- f=el('form',{className:'card',style:'padding:14px;gap:10px',async onsubmit(e){e.preventDefault();m.textContent='Overujem…';try{ADMK=await unlock(i.value);await keep(ADMK);home()}catch{m.textContent='Nesprávny kód.'}}},el('b',{textContent:'Prihlásenie admina'}),el('div',{className:'row'},i,el('button',{className:'go',textContent:'Prihlásiť'})),m);
+const dstr=d=>new Date(D0+(d-1)*864e5).toLocaleDateString('en-GB',{timeZone:'UTC',day:'numeric',month:'numeric',year:'numeric'});
+function admBox(){if(!ADMK)return el('button',{id:'adm',textContent:'Admin: play other days',onclick:admLogin,style:'justify-self:start;min-height:40px;font-size:14px;opacity:.75'});
+ const go=d=>{VD=Math.max(1,d);home()},inp=el('input',{type:'number',min:1,value:VD,style:'width:110px',ariaLabel:'Day number',onchange:()=>go(+inp.value||1)});
+ return el('div',{className:'card',style:'padding:14px;gap:10px;border-color:var(--y)'},el('b',{textContent:'Admin · pick a day'}),
+  el('div',{className:'row',style:'flex-wrap:wrap;align-items:center'},el('button',{textContent:'◀',onclick:()=>go(VD-1),ariaLabel:'Previous day'}),inp,el('button',{textContent:'▶',onclick:()=>go(VD+1),ariaLabel:'Next day'}),VD!==DAY&&el('button',{textContent:'Dnes',onclick:()=>go(DAY)})),
+  el('span',{className:'sub',textContent:`Day ${VD} = ${dstr(VD)}${VD>DAY?' (future)':VD<DAY?' (past)':' (today)'}. Other days don't count toward your streak.`}),
+  ls.get(KEY())?.done&&el('button',{textContent:'Replay this day',onclick:()=>{try{localStorage.removeItem(KEY())}catch{}home()}}))}
+function admLogin(){const i=el('input',{type:'password',placeholder:'Admin code',autocomplete:'off',ariaLabel:'Admin code'}),m=el('p',{className:'sub'}),
+ f=el('form',{className:'card',style:'padding:14px;gap:10px',async onsubmit(e){e.preventDefault();m.textContent='Overujem…';try{ADMK=await unlock(i.value);await keep(ADMK);home()}catch{m.textContent='Wrong code.'}}},el('b',{textContent:'Admin sign-in'}),el('div',{className:'row'},i,el('button',{className:'go',textContent:'Sign in'})),m);
  app.querySelector('#adm').replaceWith(f);i.focus()}
 async function unlock(code){const raw=code.toUpperCase().replace(/[^A-Z0-9]/g,''),S=crypto.subtle,un=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0)),en=x=>new TextEncoder().encode(x);
  const k=await S.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:un(ADM.salt),iterations:300000},await S.importKey('raw',en(raw),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['decrypt']);
@@ -127,36 +127,36 @@ async function unlock(code){const raw=code.toUpperCase().replace(/[^A-Z0-9]/g,''
 const idb=f=>new Promise((ok,no)=>{try{const q=indexedDB.open('hadajkto',2);q.onupgradeneeded=()=>{for(const n of['p','c','k'])if(!q.result.objectStoreNames.contains(n))q.result.createObjectStore(n)};q.onerror=()=>no(q.error);q.onsuccess=()=>{const t=q.result.transaction('k','readwrite'),r=f(t.objectStore('k'));t.oncomplete=()=>{q.result.close();ok(r?.result)};t.onerror=()=>no(t.error)}}catch(e){no(e)}});
 const keep=k=>idb(o=>o.put(k,'key')).catch(()=>{});
 function home(){const s=ls.get('veza-stat')||{st:0,best:0,last:0,n:0},done=ls.get(KEY())?.done;app.replaceChildren(
- el('div',{className:'top'},el('a',{href:'../',textContent:'← Game Kasv'}),el('span',{className:'sub',textContent:`Deň ${VD}`})),el('h1',{textContent:'Anime Veža'}),
- el('p',{textContent:'Každý deň 7 anime otázok, rovnakých pre všetkých. Na každú máš 25 sekúnd. Čím vzácnejšia správna odpoveď, tým viac bodov a vyššie vystúpiš.'}),
- el('div',{className:'tiers'},...TN.map((n,i)=>el('div',{className:'t'+(i+1)},n,el('br'),PTS[i]+' b.'))),
- el('p',{className:'sub',textContent:'Napríklad pri otázke Demon Slayer Hashira je Rengoku bežná odpoveď, ale Obanai je raritka. Zlú odpoveď môžeš skúsiť znova, kým beží čas.'}),
- admBox(),done?el('button',{className:'go',textContent:VD===DAY?'Pozrieť dnešný výsledok':'Pozrieť výsledok tohto dňa',onclick:()=>{start('day');}}):el('button',{className:'go',textContent:VD===DAY?'Začať dnešný výstup':`Začať výstup dňa ${VD}`,onclick:()=>start('day')}),
- el('button',{textContent:'Tréning s náhodnými otázkami',onclick:()=>start('train')}),
- el('div',{className:'stat'},el('div',{},el('b',{textContent:s.st}),'dní v rade'),el('div',{},el('b',{textContent:s.best}),'najlepší výsledok'),el('div',{},el('b',{textContent:s.n}),'odohraných dní')),
- el('p',{className:'sub',textContent:'Vzácnosť odpovedí odhadujeme podľa toho, ako známa je postava či vec, nie podľa odpovedí hráčov.'}));climb(done?ls.get(KEY()).r.reduce((n,r)=>n+(r?.p||0),0):0)}
+ el('div',{className:'top'},el('a',{href:'../',textContent:'← Game Kasv'}),el('span',{className:'sub',textContent:`Day ${VD}`})),el('h1',{textContent:'Anime Tower'}),
+ el('p',{textContent:'7 anime prompts every day, the same for everyone. You get 25 seconds for each. The rarer your correct answer, the more points you score and the higher you climb.'}),
+ el('div',{className:'tiers'},...TN.map((n,i)=>el('div',{className:'t'+(i+1)},n,el('br'),PTS[i]+' pts'))),
+ el('p',{className:'sub',textContent:'For example, for Demon Slayer Hashira, Rengoku is a common answer but Obanai is very rare. If an answer is wrong, you can try again while time is left.'}),
+ admBox(),done?el('button',{className:'go',textContent:VD===DAY?'See today\'s result':'See this day\'s result',onclick:()=>{start('day');}}):el('button',{className:'go',textContent:VD===DAY?'Start today\'s climb':`Start day ${VD}`,onclick:()=>start('day')}),
+ el('button',{textContent:'Practice with random prompts',onclick:()=>start('train')}),
+ el('div',{className:'stat'},el('div',{},el('b',{textContent:s.st}),'day streak'),el('div',{},el('b',{textContent:s.best}),'best score'),el('div',{},el('b',{textContent:s.n}),'days played')),
+ el('p',{className:'sub',textContent:'Rarity is estimated from how well known each answer is, not from what other players typed.'}));climb(done?ls.get(KEY()).r.reduce((n,r)=>n+(r?.p||0),0):0)}
 function start(m){mode=m;if(m==='day'){set=setFor(VD);st=ls.get(KEY());if(!st||st.set?.join()!==set.join())st={set,i:0,r:[],done:false};if(st.cur){st.r[st.i]={p:0,t:-1,a:null,w:[]};st.i++;st.cur=0}if(st.i>=N)st.done=true;save()}
  else{const o=Q.map((_,i)=>i).sort(()=>Math.random()-.5);set=o.slice(0,N);st={set,i:0,r:[],done:false}}
  st.done?result():ask()}
 const save=()=>{if(mode==='day')ls.set(KEY(),st)};
 let tm,left;
-function ask(){const q=Q[set[st.i]],inp=el('input',{id:'ans',autocomplete:'off',placeholder:'Tvoja odpoveď',maxLength:60}),fb=el('div',{id:'fb'}),bar=el('i'),wr=[];st.cur=1;save();
- const f=el('form',{className:'row',onsubmit(e){e.preventDefault();const x=inp.value.trim();if(!x)return;const a=match(set[st.i],x);if(a){end({p:PTS[a.t],t:a.t,a:a.name,w:wr})}else{wr.push(x);inp.value='';f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake');fb.replaceChildren(el('span',{className:'tag t0',textContent:'Toto nepoznám'}),el('span',{className:'sub',textContent:'Skús niečo iné.'}))}}},inp,el('button',{className:'go',textContent:'Odoslať'}));
- app.replaceChildren(el('div',{className:'top'},el('span',{className:'sub',textContent:mode==='day'?`Deň ${VD} · otázka ${st.i+1} z ${N}`:`Tréning · otázka ${st.i+1} z ${N}`}),el('b',{id:'tl'})),dots(),el('p',{className:'q',textContent:q.q}),el('div',{className:'bar'},bar),f,fb,el('button',{textContent:'Neviem, preskočiť',onclick:()=>end({p:0,t:-1,a:null,w:wr})}));
+function ask(){const q=Q[set[st.i]],inp=el('input',{id:'ans',autocomplete:'off',placeholder:'Your answer',maxLength:60}),fb=el('div',{id:'fb'}),bar=el('i'),wr=[];st.cur=1;save();
+ const f=el('form',{className:'row',onsubmit(e){e.preventDefault();const x=inp.value.trim();if(!x)return;const a=match(set[st.i],x);if(a){end({p:PTS[a.t],t:a.t,a:a.name,w:wr})}else{wr.push(x);inp.value='';f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake');fb.replaceChildren(el('span',{className:'tag t0',textContent:'Not on the list'}),el('span',{className:'sub',textContent:'Try something else.'}))}}},inp,el('button',{className:'go',textContent:'Submit'}));
+ app.replaceChildren(el('div',{className:'top'},el('span',{className:'sub',textContent:mode==='day'?`Day ${VD} · question ${st.i+1} of ${N}`:`Practice · question ${st.i+1} of ${N}`}),el('b',{id:'tl'})),dots(),el('p',{className:'q',textContent:q.q}),el('div',{className:'bar'},bar),f,fb,el('button',{textContent:'I don\'t know, skip',onclick:()=>end({p:0,t:-1,a:null,w:wr})}));
  inp.focus();left=T;const t0=Date.now();clearInterval(tm);const tick=()=>{left=T-(Date.now()-t0)/1000;bar.style.width=Math.max(0,left/T*100)+'%';$('#tl').textContent=Math.ceil(Math.max(0,left))+' s';if(left<=0)end({p:0,t:-1,a:null,w:wr})};tick();tm=setInterval(tick,200)}
 function end(r){clearInterval(tm);st.r[st.i]=r;st.cur=0;const q=Q[set[st.i]];st.i++;if(st.i>=N)st.done=true;save();climb(total());
  const best=[...q.a].sort((a,b)=>b.t-a.t).slice(0,3).map(a=>a.name).join(', ');
- app.replaceChildren(el('div',{className:'top'},el('span',{className:'sub',textContent:`Otázka ${st.i} z ${N}`})),dots(),el('p',{className:'q',textContent:q.q}),
-  r.a?el('div',{id:'fb'},el('span',{className:'tag t'+(r.t+1),textContent:`${TN[r.t]} · +${r.p} b.`}),el('b',{textContent:r.a})):el('div',{id:'fb'},el('span',{className:'tag t0',textContent:'0 b.'}),el('span',{textContent:'Čas vypršal alebo si preskočil.'})),
-  el('p',{className:'sub',textContent:'Legendy by boli napríklad: '+best}),el('button',{className:'go',id:'nx',textContent:st.done?'Výsledok':'Ďalšia otázka',onclick:()=>st.done?result():ask()}));$('#nx').focus();
+ app.replaceChildren(el('div',{className:'top'},el('span',{className:'sub',textContent:`Question ${st.i} of ${N}`})),dots(),el('p',{className:'q',textContent:q.q}),
+  r.a?el('div',{id:'fb'},el('span',{className:'tag t'+(r.t+1),textContent:`${TN[r.t]} · +${r.p} pts`}),el('b',{textContent:r.a})):el('div',{id:'fb'},el('span',{className:'tag t0',textContent:'0 pts'}),el('span',{textContent:'Time ran out or you skipped.'})),
+  el('p',{className:'sub',textContent:'Legend answers would be, for example: '+best}),el('button',{className:'go',id:'nx',textContent:st.done?'Result':'Next question',onclick:()=>st.done?result():ask()}));$('#nx').focus();
  if(st.done&&mode==='day')stats()}
 function stats(){if(VD!==DAY)return;const s=ls.get('veza-stat')||{st:0,best:0,last:0,n:0};if(s.last===DAY)return;s.st=s.last===DAY-1?s.st+1:1;s.last=DAY;s.n++;s.best=Math.max(s.best,total());ls.set('veza-stat',s)}
-function result(){const p=total(),fl=Math.round(p/10),txt=`Anime Veža · deň ${VD}\n${p} b. · ${fl}. poschodie\n${st.r.map(r=>SQ[(r?.t??-1)+1]).join('')}\ngame-kasv.github.io/anime/`;climb(p);
- const cp=el('button',{className:'go',textContent:'Kopírovať výsledok pre kamarátov',async onclick(){try{await navigator.clipboard.writeText(txt);cp.textContent='Skopírované!'}catch{cp.textContent='Označ text nižšie a skopíruj ho'}}});
- app.replaceChildren(el('div',{className:'top'},el('a',{href:'../',textContent:'← Game Kasv'}),el('span',{className:'sub',textContent:mode==='day'?`Deň ${VD}`:'Tréning'})),
-  el('h2',{textContent:mode==='day'?'Dnešný výstup':'Tréning hotový'}),el('div',{className:'big',textContent:p+' b.'}),el('p',{textContent:`Vystúpil si na ${fl}. poschodie zo 70.`}),dots(),
-  el('div',{className:'res'},...set.map((qi,i)=>{const r=st.r[i]||{p:0,t:-1},q=Q[qi],lg=q.a.filter(a=>a.t===Math.max(...q.a.map(x=>x.t))).slice(0,3).map(a=>a.name).join(', ');return el('div',{},el('span',{className:'tag t'+(r.t+1),textContent:r.p+' b.'}),el('b',{textContent:q.q}),el('span',{textContent:r.a||'–'}),el('small',{textContent:'Najvzácnejšie: '+lg}))})),
+function result(){const p=total(),fl=Math.round(p/10),txt=`Anime Tower · day ${VD}\n${p} pts · floor ${fl}\n${st.r.map(r=>SQ[(r?.t??-1)+1]).join('')}\ngame-kasv.github.io/anime/`;climb(p);
+ const cp=el('button',{className:'go',textContent:'Copy result for friends',async onclick(){try{await navigator.clipboard.writeText(txt);cp.textContent='Copied!'}catch{cp.textContent='Select the text below and copy it'}}});
+ app.replaceChildren(el('div',{className:'top'},el('a',{href:'../',textContent:'← Game Kasv'}),el('span',{className:'sub',textContent:mode==='day'?`Day ${VD}`:'Practice'})),
+  el('h2',{textContent:mode==='day'?'Today\'s climb':'Practice done'}),el('div',{className:'big',textContent:p+' pts'}),el('p',{textContent:`You climbed to floor ${fl} of 70.`}),dots(),
+  el('div',{className:'res'},...set.map((qi,i)=>{const r=st.r[i]||{p:0,t:-1},q=Q[qi],lg=q.a.filter(a=>a.t===Math.max(...q.a.map(x=>x.t))).slice(0,3).map(a=>a.name).join(', ');return el('div',{},el('span',{className:'tag t'+(r.t+1),textContent:r.p+' pts'}),el('b',{textContent:q.q}),el('span',{textContent:r.a||'–'}),el('small',{textContent:'Rarest: '+lg}))})),
   mode==='day'&&cp,mode==='day'&&el('pre',{textContent:txt,style:'white-space:pre-wrap;margin:0;background:#0b0820;padding:12px;border-radius:12px'}),
-  el('p',{className:'sub',textContent:mode==='day'?(VD===DAY?'Nové otázky budú zajtra o polnoci.':'Toto bol iný deň, do série dní sa nepočíta.'):''}),el('button',{textContent:mode==='day'?'Tréning s náhodnými otázkami':'Ešte raz',onclick:()=>start('train')}),el('button',{textContent:'Späť',onclick:home}))}
+  el('p',{className:'sub',textContent:mode==='day'?(VD===DAY?'New prompts arrive at midnight.':'This was another day, so it doesn\'t count toward your streak.'):''}),el('button',{textContent:mode==='day'?'Practice with random prompts':'Play again',onclick:()=>start('train')}),el('button',{textContent:'Back',onclick:home}))}
 tower();home();idb(o=>o.get('key')).then(k=>{if(k&&!ADMK){ADMK=k;home()}}).catch(()=>{})
 }</script></body></html>
